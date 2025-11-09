@@ -1,8 +1,6 @@
 package autheventrepo
 
 import (
-	"github.com/jmoiron/sqlx"
-
 	"blink-backend/internal/adapter/pgsqlxrepo"
 )
 
@@ -10,8 +8,8 @@ type Repository struct {
 	pgsqlxrepo.Transactor
 }
 
-func NewRepository(conn *sqlx.DB) *Repository {
+func NewRepository(transactor pgsqlxrepo.Transactor) *Repository {
 	return &Repository{
-		pgsqlxrepo.NewTransactor(conn),
+		Transactor: transactor,
 	}
 }

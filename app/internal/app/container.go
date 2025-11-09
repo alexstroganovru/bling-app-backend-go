@@ -22,6 +22,8 @@ type Container struct {
 	pgsqlx *sqlx.DB
 	http   *http.Client
 
+	transactor *pgsqlxrepo.Transactor
+
 	deps map[string]interface{}
 }
 
@@ -63,12 +65,21 @@ func (c *Container) getRepo() *pgsqlxrepo.Repository {
 	return pgsqlxrepo.NewRepository()
 }
 
+// getTransactor returns a shared Transactor instance for cross-repository transactions
+func (c *Container) getTransactor() pgsqlxrepo.Transactor {
+	if c.transactor == nil {
+		transactor := pgsqlxrepo.NewTransactor(c.getPgsqlx())
+		c.transactor = &transactor
+	}
+	return *c.transactor
+}
+
 func (c *Container) getUserRepo() *userrepo.Repository {
-	return userrepo.NewRepository(c.getPgsqlx())
+	return userrepo.NewRepository(c.getTransactor())
 }
 
 func (c *Container) getAuthEventRepo() *autheventrepo.Repository {
-	return autheventrepo.NewRepository(c.getPgsqlx())
+	return autheventrepo.NewRepository(c.getTransactor())
 }
 
 // Services
