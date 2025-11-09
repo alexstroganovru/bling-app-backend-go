@@ -77,7 +77,29 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, jwtSecret s
 		UpdatedAt:           now,
 	}
 
-	if err := s.userRepo.Create(ctx, user); err != nil {
+	txCtx := s.userRepo.NewTxContext(ctx)
+
+	if err := s.userRepo.InTransaction(txCtx, func(txCtx context.Context) error {
+		return s.userRepo.Create(txCtx, user)
+	}); err != nil {
+		logger.Error("Failed to queue user creation in transaction",
+			zap.String("username", req.Username),
+			zap.Error(err),
+		)
+		return nil, err
+	}
+
+	if err := s.authEventRepo.InTransaction(txCtx, func(txCtx context.Context) error {
+		return s.LogAuthEvent(txCtx, &user.ID, entity.EventTypeRegistration, req.IPAddress, req.UserAgent, entity.OutcomeSuccess, "")
+	}); err != nil {
+		logger.Error("Failed to queue auth event in transaction",
+			zap.String("username", req.Username),
+			zap.Error(err),
+		)
+		return nil, err
+	}
+
+	if err := s.userRepo.RunTransaction(txCtx); err != nil {
 		logger.Error("Failed to create user during registration",
 			zap.String("username", req.Username),
 			zap.Error(err),
@@ -95,14 +117,6 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, jwtSecret s
 		)
 		_ = s.LogAuthEvent(ctx, &user.ID, entity.EventTypeRegistration, req.IPAddress, req.UserAgent, entity.OutcomeFailure, "token generation failed")
 		return nil, err
-	}
-
-	if err := s.LogAuthEvent(ctx, &user.ID, entity.EventTypeRegistration, req.IPAddress, req.UserAgent, entity.OutcomeSuccess, ""); err != nil {
-		logger.Warn("Failed to log registration event",
-			zap.String("user_id", user.ID.String()),
-			zap.Error(err),
-		)
-		// Continue even if logging fails - registration was successful
 	}
 
 	logger.Info("User registered successfully",

@@ -2,6 +2,7 @@ package pgsqlxrepo
 
 import (
 	"context"
+	"database/sql"
 
 	"errors"
 
@@ -13,6 +14,16 @@ type contextKey string
 
 const txKey contextKey = "sql_tx"
 const txIDKey contextKey = "tx_id"
+
+// DBConn is a common interface for *sqlx.DB and *sqlx.Tx
+// This allows repository methods to work with both regular connections and transactions
+type DBConn interface {
+	GetContext(ctx context.Context, dest interface{}, query string, args ...interface{}) error
+	SelectContext(ctx context.Context, dest interface{}, query string, args ...interface{}) error
+	ExecContext(ctx context.Context, query string, args ...interface{}) (sql.Result, error)
+	NamedExecContext(ctx context.Context, query string, arg interface{}) (sql.Result, error)
+	QueryRowxContext(ctx context.Context, query string, args ...interface{}) *sqlx.Row
+}
 
 type Transactor struct {
 	conn  *sqlx.DB
@@ -49,13 +60,13 @@ func (t *Transactor) InTransaction(ctx context.Context, txFunc func(ctx context.
 	return nil
 }
 
-func (t *Transactor) GetConn(ctx context.Context) *sqlx.DB {
-	conn, ok := ctx.Value(txKey).(*sqlx.DB)
-	if !ok {
-		return t.conn
+func (t *Transactor) GetConn(ctx context.Context) DBConn {
+	// Check for transaction context first
+	if tx, ok := ctx.Value(txKey).(*sqlx.Tx); ok {
+		return tx
 	}
-
-	return conn
+	// Return regular database connection
+	return t.conn
 }
 
 func (t *Transactor) RunTransaction(ctx context.Context) error {
@@ -70,10 +81,11 @@ func (t *Transactor) RunTransaction(ctx context.Context) error {
 	for _, wrap := range t.wraps[ctx] {
 		err = wrap(txCtx)
 		if err != nil {
-			err = tx.Rollback()
-			if err != nil {
-				return err
+			rollbackErr := tx.Rollback()
+			if rollbackErr != nil {
+				return rollbackErr
 			}
+			return err
 		}
 	}
 
