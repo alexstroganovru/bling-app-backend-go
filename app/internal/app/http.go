@@ -26,10 +26,14 @@ func (a *App) StartHTTPServer() error {
 }
 
 func (a *App) startHTTPServer() {
-	handler := v1.NewHandler(a.c.getUseCase(), a.cfg, a.logger.(*zap.Logger))
+	// Get user repository for auth middleware
+	userRepo := a.c.getUserRepo()
+
+	handler := v1.NewHandler(a.c.getUseCase(a.logger.(*zap.Logger)), a.cfg, a.logger.(*zap.Logger), userRepo)
 
 	router := http.NewRouter()
 	router.
+		WithCORS(a.cfg.CORS.AllowedOrigins).
 		//WithMetrics().
 		//WithHealthChecks(app.hc).
 		WithWelcome().

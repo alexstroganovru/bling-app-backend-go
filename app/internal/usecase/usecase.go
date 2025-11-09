@@ -1,7 +1,18 @@
 package usecase
 
-type UseCase struct{}
+import (
+	"go.uber.org/zap"
 
-func NewUseCase() *UseCase {
-	return &UseCase{}
+	"blink-backend/internal/service/authservice"
+	"blink-backend/internal/usecase/useauth"
+)
+
+type UseCase struct {
+	Auth *useauth.UseCase
+}
+
+func NewUseCase(authService *authservice.Service, logger *zap.Logger) *UseCase {
+	return &UseCase{
+		Auth: useauth.NewUseCase(authService, logger),
+	}
 }

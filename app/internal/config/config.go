@@ -42,6 +42,25 @@ type SQLConfig struct {
 	MaxIdleConns      int
 }
 
+type JWTConfig struct {
+	Secret      string
+	ExpireHours int
+}
+
+type PasswordConfig struct {
+	BcryptCost int
+}
+
+type RateLimitConfig struct {
+	MaxAttempts    int
+	WindowMinutes  int
+	LockoutMinutes int
+}
+
+type CORSConfig struct {
+	AllowedOrigins string
+}
+
 type Config struct {
 	App AppConfig
 
@@ -51,6 +70,12 @@ type Config struct {
 	MainDB SQLConfig
 
 	Service1 ThirdPartyService
+
+	// Authentication
+	JWT       JWTConfig
+	Password  PasswordConfig
+	RateLimit RateLimitConfig
+	CORS      CORSConfig
 }
 
 func NewConfig(filePath string) (Config, error) {
@@ -66,6 +91,12 @@ func NewConfig(filePath string) (Config, error) {
 	viper.SetDefault("app.version", "v1")
 	viper.SetDefault("http.read_timeout", "1s")
 	viper.SetDefault("http.write_timeout", "1s")
+	viper.SetDefault("jwt.expire_hours", 168)
+	viper.SetDefault("password.bcrypt_cost", 12)
+	viper.SetDefault("rate_limit.max_attempts", 5)
+	viper.SetDefault("rate_limit.window_minutes", 15)
+	viper.SetDefault("rate_limit.lockout_minutes", 30)
+	viper.SetDefault("cors.allowed_origins", "http://localhost:3000")
 
 	conf = Config{
 		App: AppConfig{
@@ -95,6 +126,25 @@ func NewConfig(filePath string) (Config, error) {
 			ParseTime:         true,
 			Timezone:          "Europe/Moscow",
 			Collation:         "",
+		},
+
+		JWT: JWTConfig{
+			Secret:      viper.GetString("jwt.secret"),
+			ExpireHours: viper.GetInt("jwt.expire_hours"),
+		},
+
+		Password: PasswordConfig{
+			BcryptCost: viper.GetInt("password.bcrypt_cost"),
+		},
+
+		RateLimit: RateLimitConfig{
+			MaxAttempts:    viper.GetInt("rate_limit.max_attempts"),
+			WindowMinutes:  viper.GetInt("rate_limit.window_minutes"),
+			LockoutMinutes: viper.GetInt("rate_limit.lockout_minutes"),
+		},
+
+		CORS: CORSConfig{
+			AllowedOrigins: viper.GetString("cors.allowed_origins"),
 		},
 	}
 

@@ -90,6 +90,11 @@ func (r *Router) WithHandler(h HandlerRouter, logger logger.Logger) *Router {
 	return r
 }
 
+func (r *Router) WithCORS(allowedOrigins string) *Router {
+	r.router.Use(middleware.CORSMiddleware(allowedOrigins))
+	return r
+}
+
 func (r *Router) WithProfiler() *Router {
 	r.router.HandleFunc("/debug/pprof/", pprof.Index)
 	// Not securely - so disable it
