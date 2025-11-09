@@ -1,6 +1,26 @@
-.idea
-.vscode
+# Go build artifacts
+*.exe
+*.test
+*.out
+bin/
+vendor/
 
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
 .env
+.env.local
+*.log
 
-docker/.db
+# Test coverage
+*.coverprofile
+coverage.out

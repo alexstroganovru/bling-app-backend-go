@@ -1,0 +1,35 @@
+app:
+  name: bling-backend
+  env: development
+  version: v1
+
+http:
+  host: "0.0.0.0"
+  port: "8080"
+  read_timeout: "30s"
+  write_timeout: "30s"
+
+main_db:
+  host: postgres
+  port: 5432
+  name: bling_db
+  user: postgres
+  password: secret
+  timeout: "10s"
+  read_timeout: "5s"
+  write_timeout: "5s"
+
+jwt:
+  secret: "your-secret-key-minimum-32-characters-long-change-in-production"
+  expire_hours: 168
+
+password:
+  bcrypt_cost: 12
+
+rate_limit:
+  max_attempts: 5
+  window_minutes: 15
+  lockout_minutes: 30
+
+cors:
+  allowed_origins: "http://localhost:3000"

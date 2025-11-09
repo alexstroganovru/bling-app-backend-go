@@ -1,0 +1,82 @@
+package app
+
+import (
+	"errors"
+	"net/http"
+	"sync"
+
+	"github.com/jmoiron/sqlx"
+
+	"blink-backend/internal/config"
+
+	"go.uber.org/zap/zapcore"
+)
+
+type Logger interface {
+	Debug(string, ...zapcore.Field)
+	Info(string, ...zapcore.Field)
+	Error(string, ...zapcore.Field)
+	Fatal(string, ...zapcore.Field)
+}
+
+type App struct {
+	cfg config.Config
+
+	c     *Container
+	cOnce *sync.Once
+
+	//hc     health.Checker
+	//hcOnce *sync.Once
+
+	pgsqlx *sqlx.DB
+	http   *http.Client
+
+	logger Logger
+}
+
+var a *App
+
+func NewApp(configPath string) (*App, error) {
+	cfg, err := config.NewConfig(configPath)
+	if err != nil {
+		return nil, err
+	}
+
+	app := &App{
+		cOnce: &sync.Once{},
+		//hcOnce: &sync.Once{},
+		cfg: cfg,
+	}
+
+	//goro:init logger
+	app.initLogger()
+
+	//goro:init healthChecker
+	//app.initHealthChecker()
+
+	pgSqlxConn, err := app.newPgSqlxConnect(cfg.MainDB)
+	if err != nil {
+		return nil, err
+	}
+	app.pgsqlx = pgSqlxConn
+
+	httpClient := app.newHttpClient()
+	app.http = httpClient
+
+	//goro:init dependencies
+	app.c = NewContainer(app.pgsqlx, app.http)
+
+	return app, nil
+}
+
+func SetGlobalApp(app *App) {
+	a = app
+}
+
+func GetGlobalApp() (*App, error) {
+	if a == nil {
+		return nil, errors.New("global app is not initialized")
+	}
+
+	return a, nil
+}
