@@ -71,7 +71,7 @@ func (r *Router) WithSwagger() *Router {
 </body>
 </html>`
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(html))
+		_, _ = w.Write([]byte(html))
 	}).Methods("GET")
 
 	return r
@@ -116,14 +116,12 @@ func (r *Router) WithProfiler() *Router {
 func (r *Router) WithWelcome() *Router {
 	r.router.HandleFunc("/", func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":        "running",
 			"message":       "Bling Backend API",
 			"version":       "v1",
 			"documentation": "/swagger/",
-			"endpoints": map[string]string{
-				"health": "GET /api/v1/ping",
-			},
+			"endpoints":     map[string]string{},
 		})
 	}).Methods("GET")
 	return r
