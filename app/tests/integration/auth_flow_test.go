@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -75,7 +76,9 @@ func (suite *AuthFlowTestSuite) TestCompleteRegistrationLoginFlow() {
 		bytes.NewBuffer(registerBody),
 	)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	assert.Equal(t, http.StatusCreated, resp.StatusCode, "registration should succeed")
 
@@ -97,7 +100,9 @@ func (suite *AuthFlowTestSuite) TestCompleteRegistrationLoginFlow() {
 	client := &http.Client{}
 	validateResp, err := client.Do(validateReq)
 	require.NoError(t, err)
-	defer validateResp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(validateResp.Body)
 
 	assert.Equal(t, http.StatusOK, validateResp.StatusCode, "token should be valid")
 
@@ -116,7 +121,9 @@ func (suite *AuthFlowTestSuite) TestCompleteRegistrationLoginFlow() {
 		bytes.NewBuffer(loginBody),
 	)
 	require.NoError(t, err)
-	defer loginResp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(loginResp.Body)
 
 	assert.Equal(t, http.StatusOK, loginResp.StatusCode, "login should succeed")
 
@@ -135,7 +142,9 @@ func (suite *AuthFlowTestSuite) TestCompleteRegistrationLoginFlow() {
 
 	logoutResp, err := client.Do(logoutReq)
 	require.NoError(t, err)
-	defer logoutResp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(logoutResp.Body)
 
 	assert.Equal(t, http.StatusOK, logoutResp.StatusCode, "logout should succeed")
 }
@@ -162,7 +171,9 @@ func (suite *AuthFlowTestSuite) TestRateLimitingFlow() {
 		bytes.NewBuffer(registerBody),
 	)
 	require.NoError(t, err)
-	resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	// Step 2: Attempt login with wrong password 5 times
 	wrongLoginReq := models.LoginRequest{
@@ -180,7 +191,9 @@ func (suite *AuthFlowTestSuite) TestRateLimitingFlow() {
 			bytes.NewBuffer(wrongBody),
 		)
 		require.NoError(t, err)
-		resp.Body.Close()
+		defer func(Body io.ReadCloser) {
+			_ = Body.Close()
+		}(resp.Body)
 
 		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode,
 			fmt.Sprintf("attempt %d should fail with 401", i))
@@ -201,7 +214,9 @@ func (suite *AuthFlowTestSuite) TestRateLimitingFlow() {
 		bytes.NewBuffer(correctBody),
 	)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	assert.Equal(t, http.StatusLocked, resp.StatusCode, "account should be locked")
 
@@ -234,7 +249,9 @@ func (suite *AuthFlowTestSuite) TestDuplicateUsernameFlow() {
 		bytes.NewBuffer(registerBody),
 	)
 	require.NoError(t, err)
-	resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	assert.Equal(t, http.StatusCreated, resp.StatusCode, "first registration should succeed")
 
@@ -245,7 +262,9 @@ func (suite *AuthFlowTestSuite) TestDuplicateUsernameFlow() {
 		bytes.NewBuffer(registerBody),
 	)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	assert.Equal(t, http.StatusConflict, resp.StatusCode, "duplicate username should be rejected")
 
@@ -290,7 +309,9 @@ func (suite *AuthFlowTestSuite) TestPasswordValidationFlow() {
 				bytes.NewBuffer(registerBody),
 			)
 			require.NoError(t, err)
-			defer resp.Body.Close()
+			defer func(Body io.ReadCloser) {
+				_ = Body.Close()
+			}(resp.Body)
 
 			assert.Equal(t, tc.expectedStatus, resp.StatusCode)
 		})
@@ -319,7 +340,9 @@ func (suite *AuthFlowTestSuite) TestConcurrentSessions() {
 		bytes.NewBuffer(registerBody),
 	)
 	require.NoError(t, err)
-	resp.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
 	// Login twice to get two different tokens
 	loginReq := models.LoginRequest{
@@ -337,7 +360,9 @@ func (suite *AuthFlowTestSuite) TestConcurrentSessions() {
 		bytes.NewBuffer(loginBody),
 	)
 	require.NoError(t, err)
-	defer resp1.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp1.Body)
 
 	var token1Resp models.AuthResponse
 	err = json.NewDecoder(resp1.Body).Decode(&token1Resp)
@@ -350,7 +375,9 @@ func (suite *AuthFlowTestSuite) TestConcurrentSessions() {
 		bytes.NewBuffer(loginBody),
 	)
 	require.NoError(t, err)
-	defer resp2.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp2.Body)
 
 	var token2Resp models.AuthResponse
 	err = json.NewDecoder(resp2.Body).Decode(&token2Resp)
@@ -369,7 +396,9 @@ func (suite *AuthFlowTestSuite) TestConcurrentSessions() {
 
 	validateResp1, err := client.Do(validateReq1)
 	require.NoError(t, err)
-	validateResp1.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(validateResp1.Body)
 
 	assert.Equal(t, http.StatusOK, validateResp1.StatusCode, "token 1 should be valid")
 
@@ -380,7 +409,9 @@ func (suite *AuthFlowTestSuite) TestConcurrentSessions() {
 
 	validateResp2, err := client.Do(validateReq2)
 	require.NoError(t, err)
-	validateResp2.Body.Close()
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(validateResp2.Body)
 
 	assert.Equal(t, http.StatusOK, validateResp2.StatusCode, "token 2 should be valid")
 }
