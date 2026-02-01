@@ -1,0 +1,62 @@
+package autheventservice
+
+import (
+	"context"
+
+	"go.uber.org/zap"
+
+	"blink-backend/internal/entity"
+
+	"blink-backend/internal/adapter/pgsqlxrepo/autheventrepo"
+)
+
+// CreateAuthEventInput contains the parameters for create authentication event
+type CreateAuthEventInput struct {
+	UserID       *entity.UserID
+	EventType    entity.EventType
+	IPAddress    string
+	UserAgent    string
+	Outcome      entity.Outcome
+	ErrorMessage string
+}
+
+// Create is a public method to log authentication events
+func (s *Service) Create(ctx context.Context, input CreateAuthEventInput) (*entity.AuthenticationEvent, error) {
+	authEvent, err := s.repository.Create(ctx, newCreateData(input))
+	if err != nil {
+		s.logger.Error("Failed to create authentication event",
+			zap.String("userID", input.UserID.String()),
+			zap.Error(err),
+		)
+		return nil, ErrAuthEventFailedToCreate
+	}
+
+	s.logger.Info("Authentication event created successfully",
+		zap.String("user_id", authEvent.UserID.String()),
+		zap.String("event_type", string(authEvent.EventType)),
+	)
+
+	return authEvent, nil
+}
+
+func newCreateData(input CreateAuthEventInput) autheventrepo.CreateData {
+	var ipPtr, uaPtr, errPtr *string
+	if input.IPAddress != "" {
+		ipPtr = &input.IPAddress
+	}
+	if input.UserAgent != "" {
+		uaPtr = &input.UserAgent
+	}
+	if input.ErrorMessage != "" {
+		errPtr = &input.ErrorMessage
+	}
+
+	return autheventrepo.CreateData{
+		UserID:       input.UserID,
+		EventType:    input.EventType,
+		IPAddress:    ipPtr,
+		UserAgent:    uaPtr,
+		Outcome:      input.Outcome,
+		ErrorMessage: errPtr,
+	}
+}

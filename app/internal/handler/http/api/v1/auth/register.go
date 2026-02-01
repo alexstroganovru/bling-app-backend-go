@@ -1,58 +1,108 @@
 package auth
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
+	"blink-backend/pkg/httputil"
+
+	"blink-backend/internal/config"
+
+	"blink-backend/internal/service"
+	"blink-backend/internal/service/userservice"
+	"blink-backend/internal/usecase/useauth"
+
 	"blink-backend/internal/handler/http/api/v1/models"
-	"blink-backend/internal/service/authservice"
 )
 
 // Register Creates a new user account and returns a JWT token
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
-	var req models.RegisterRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	request, err := validateRegisterRequest(r)
+	if err != nil {
 		h.logger.Warn("Failed to decode registration request", zap.Error(err))
-		h.respondError(w, http.StatusBadRequest, "Invalid request body", nil)
+		_ = httputil.RespondError(w, http.StatusBadRequest, err)
 		return
+	}
+
+	input := NewRegisterInput(request, httputil.ExtractClientIP(r), r.UserAgent())
+
+	response, err := h.useCase.Register(r.Context(), input, NewRegisterConfig(h.config))
+	if err != nil {
+		h.handleRegisterError(w, input, err)
+		return
+	}
+
+	// Set JWT token as httpOnly cookie for cross-domain authentication
+	httputil.SetCookie(w, response.Token, response.ExpiresAt.Nanosecond(), httputil.CookieConfig{
+		Domain:   h.config.Cookie.Domain,
+		Secure:   h.config.Cookie.Secure,
+		SameSite: h.config.Cookie.SameSite,
+	})
+
+	if err := httputil.RespondJSON(w, http.StatusOK, NewRegisterResponse(response)); err != nil {
+		h.logger.Error("Failed to encode JSON response", zap.Error(err))
+	}
+}
+
+func validateRegisterRequest(r *http.Request) (*models.RegisterRequest, error) {
+	var req models.RegisterRequest
+
+	if err := httputil.DecodeJSON(r, &req); err != nil {
+		return nil, err
 	}
 
 	req.Username = strings.TrimSpace(req.Username)
 	req.Password = strings.TrimSpace(req.Password)
 
 	if req.Username == "" {
-		h.respondError(w, http.StatusBadRequest, "Username is required", nil)
-		return
+		return nil, ErrValidateUsernameRequired
 	}
 	if req.Password == "" {
-		h.respondError(w, http.StatusBadRequest, "Password is required", nil)
-		return
+		return nil, ErrValidatePasswordRequired
 	}
 
-	ipAddress := h.extractIPAddress(r)
-	userAgent := r.UserAgent()
-
-	response, statusCode, err := h.useCase.Register(r.Context(), req, ipAddress, userAgent, h.config)
-	if err != nil {
-		h.handleRegisterError(w, statusCode, err)
-		return
-	}
-
-	h.respondJSON(w, statusCode, response)
+	return &req, nil
 }
 
-func (h *Handler) handleRegisterError(w http.ResponseWriter, statusCode int, err error) {
+func (h *Handler) handleRegisterError(w http.ResponseWriter, request useauth.RegisterInput, err error) {
 	switch {
-	case errors.Is(err, authservice.ErrPasswordValidation):
-		h.respondError(w, statusCode, "Password must be at least 8 characters and contain uppercase, lowercase, and numbers", nil)
-	case errors.Is(err, authservice.ErrUsernameAlreadyExists):
-		h.respondError(w, statusCode, "Username already exists", nil)
+	case errors.Is(err, userservice.ErrPasswordValidation):
+		_ = httputil.RespondError(w, http.StatusBadRequest, ErrValidatePassword)
+	case errors.Is(err, userservice.ErrUsernameAlreadyExists):
+		_ = httputil.RespondError(w, http.StatusBadRequest, ErrValidateUsernameAlreadyExists)
 	default:
-		h.logger.Error("Unexpected error during registration", zap.Error(err))
-		h.respondError(w, statusCode, "Internal server error", nil)
+		h.logger.Error("Unexpected error during registration",
+			zap.String("username", request.Username),
+			zap.Error(err),
+		)
+		_ = httputil.RespondError(w, http.StatusInternalServerError, service.ErrInternalServer)
+	}
+}
+
+func NewRegisterInput(request *models.RegisterRequest, ipAddress string, userAgent string) useauth.RegisterInput {
+	return useauth.RegisterInput{
+		Username:  request.Username,
+		IPAddress: ipAddress,
+		UserAgent: userAgent,
+	}
+}
+
+func NewRegisterConfig(config config.Config) useauth.RegisterConfig {
+	return useauth.RegisterConfig{
+		JwtSecret:      config.JWT.Secret,
+		JwtExpireHours: config.JWT.ExpireHours,
+		BcryptCost:     config.Password.BcryptCost,
+	}
+}
+
+func NewRegisterResponse(output *useauth.RegisterOutput) *models.AuthResponse {
+	return &models.AuthResponse{
+		UserId:    uuid.UUID(output.UserID),
+		Token:     output.Token,
+		ExpiresAt: output.ExpiresAt,
 	}
 }

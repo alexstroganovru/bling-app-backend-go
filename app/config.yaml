@@ -33,3 +33,14 @@ rate_limit:
 
 cors:
   allowed_origins: "http://localhost:3000"
+
+cookie:
+  domain: ".localhost"
+  secure: false
+  same_site: "lax"
+
+workspace:
+  max_members_per_workspace: 100
+  max_workspaces_per_user: 50
+  slug_min_length: 2
+  slug_max_length: 63

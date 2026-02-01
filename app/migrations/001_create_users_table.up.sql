@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TIMESTAMP NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMP NULL,
 
     CONSTRAINT users_status_check CHECK (status IN ('active', 'locked', 'disabled')),
     CONSTRAINT users_token_version_check CHECK (token_version >= 0),

@@ -54,3 +54,8 @@ type LoginUserJSONRequestBody = LoginRequest
 
 // RegisterUserJSONRequestBody defines body for RegisterUser for application/json ContentType.
 type RegisterUserJSONRequestBody = RegisterRequest
+
+type UpdateWorkspaceMemberRequest struct {
+	Role   string `json:"role"`
+	Status string `json:"status"`
+}

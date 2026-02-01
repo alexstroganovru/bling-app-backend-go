@@ -2,28 +2,43 @@ package userrepo
 
 import (
 	"context"
+	"strings"
+	"time"
 
 	"blink-backend/internal/entity"
 )
 
+// UpdateData contains the parameters for update user
+type UpdateData struct {
+	ID                  entity.UserID
+	Username            string
+	Status              entity.UserStatus
+	TokenVersion        int
+	FailedLoginAttempts int
+	LockedUntil         *time.Time
+	LastLoginAt         *time.Time
+}
+
 // Update updates an existing user in the database
-func (r *Repository) Update(ctx context.Context, user *entity.User) error {
+func (r *Repository) Update(ctx context.Context, data UpdateData) error {
 	query := `
 		UPDATE users
 		SET username = :username,
-		    password = :password,
 		    status = :status,
 		    token_version = :token_version,
 		    failed_login_attempts = :failed_login_attempts,
 		    locked_until = :locked_until,
 		    last_login_at = :last_login_at,
 		    updated_at = NOW()
-		WHERE id = :id
+		WHERE id = :id AND deleted_at IS NULL
 	`
 
 	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, user)
+	result, err := conn.NamedExecContext(ctx, query, data)
 	if err != nil {
+		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+			return ErrUserAlreadyExists
+		}
 		return err
 	}
 

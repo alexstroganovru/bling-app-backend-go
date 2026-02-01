@@ -26,10 +26,7 @@ func (a *App) StartHTTPServer() error {
 }
 
 func (a *App) startHTTPServer() {
-	// Get user repository for auth middleware
-	userRepo := a.c.getUserRepo()
-
-	handler := v1.NewHandler(a.c.getUseCase(a.logger.(*zap.Logger)), a.cfg, a.logger.(*zap.Logger), userRepo)
+	handler := v1.NewHandler(a.c.getUseCase(a.logger.(*zap.Logger)), a.cfg, a.logger.(*zap.Logger))
 
 	router := http.NewRouter()
 	router.

@@ -6,6 +6,14 @@ import (
 	"github.com/google/uuid"
 )
 
+// AuthEventID represents the authentication event ID
+type AuthEventID uuid.UUID
+
+// NewAuthEventID creates a new AuthEventID
+func NewAuthEventID() AuthEventID {
+	return AuthEventID(uuid.New())
+}
+
 // AuthEventType represents the type of authentication event
 type AuthEventType string
 
@@ -29,7 +37,6 @@ const (
 	EventTypeLogout        = AuthEventLogout
 	EventTypeLoginFailed   = AuthEventLoginFailed
 	EventTypeAccountLocked = AuthEventAccountLocked
-	EventTypeTokenRevoked  = AuthEventTokenRevoked
 )
 
 // AuthEventOutcome represents the outcome of an authentication event
@@ -46,8 +53,8 @@ const (
 
 // AuthenticationEvent represents a security audit log entry for authentication activities
 type AuthenticationEvent struct {
-	ID           uuid.UUID        `db:"id" json:"id"`
-	UserID       *uuid.UUID       `db:"user_id" json:"user_id,omitempty"` // Nullable for failed registration attempts
+	ID           AuthEventID      `db:"id" json:"id"`
+	UserID       *UserID          `db:"user_id" json:"user_id,omitempty"` // Nullable for failed registration attempts
 	EventType    AuthEventType    `db:"event_type" json:"event_type"`
 	IPAddress    *string          `db:"ip_address" json:"ip_address,omitempty"`
 	UserAgent    *string          `db:"user_agent" json:"user_agent,omitempty"`
@@ -57,11 +64,7 @@ type AuthenticationEvent struct {
 }
 
 // IsSuccess returns true if the authentication event was successful
-func (ae *AuthenticationEvent) IsSuccess() bool {
-	return ae.Outcome == AuthEventOutcomeSuccess
-}
+func (ae *AuthenticationEvent) IsSuccess() bool { return ae.Outcome == AuthEventOutcomeSuccess }
 
 // IsFailure returns true if the authentication event failed
-func (ae *AuthenticationEvent) IsFailure() bool {
-	return ae.Outcome == AuthEventOutcomeFailure
-}
+func (ae *AuthenticationEvent) IsFailure() bool { return ae.Outcome == AuthEventOutcomeFailure }

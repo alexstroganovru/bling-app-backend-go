@@ -1,7 +1,7 @@
 package http
 
 import (
-	"encoding/json"
+	"blink-backend/pkg/httputil"
 	"net/http"
 	"net/http/pprof"
 
@@ -17,9 +17,7 @@ type HandlerRouter interface {
 	GetContentType() string
 }
 
-type Router struct {
-	router *mux.Router
-}
+type Router struct{ router *mux.Router }
 
 func NewRouter() *Router {
 	return &Router{router: mux.NewRouter()}
@@ -115,8 +113,7 @@ func (r *Router) WithProfiler() *Router {
 
 func (r *Router) WithWelcome() *Router {
 	r.router.HandleFunc("/", func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		_ = httputil.RespondJSON(w, http.StatusOK, map[string]interface{}{
 			"status":        "running",
 			"message":       "Bling Backend API",
 			"version":       "v1",

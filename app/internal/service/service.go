@@ -2,6 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
+)
+
+var (
+	ErrInternalServer = errors.New("internal server error")
 )
 
 type Transactor interface {

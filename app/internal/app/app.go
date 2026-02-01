@@ -48,10 +48,8 @@ func NewApp(configPath string) (*App, error) {
 		cfg: cfg,
 	}
 
-	//goro:init logger
 	app.initLogger()
 
-	//goro:init healthChecker
 	//app.initHealthChecker()
 
 	pgSqlxConn, err := app.newPgSqlxConnect(cfg.MainDB)
@@ -63,7 +61,6 @@ func NewApp(configPath string) (*App, error) {
 	httpClient := app.newHttpClient()
 	app.http = httpClient
 
-	//goro:init dependencies
 	app.c = NewContainer(app.pgsqlx, app.http)
 
 	return app, nil
