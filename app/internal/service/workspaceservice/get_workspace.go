@@ -18,13 +18,17 @@ func (s *Service) GetWorkspaceByID(ctx context.Context, id entity.WorkspaceID) (
 	workspace, err := s.repository.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, workspacerepo.ErrWorkspaceNotFound) {
+			s.logger.Warn("Workspace not found",
+				zap.String("workspace_id", id.String()),
+				zap.Error(err),
+			)
 			return nil, ErrWorkspaceNotFound
 		}
 		s.logger.Error("Failed to find workspace by ID",
 			zap.String("workspace_id", id.String()),
 			zap.Error(err),
 		)
-		return nil, ErrWorkspaceNotFound
+		return nil, ErrWorkspaceFailedToGet
 	}
 
 	return workspace, nil
@@ -35,13 +39,17 @@ func (s *Service) GetWorkspaceBySlug(ctx context.Context, slug string) (*entity.
 	workspace, err := s.repository.GetBySlug(ctx, slugify.GenerateSlug(slug))
 	if err != nil {
 		if errors.Is(err, workspacerepo.ErrWorkspaceNotFound) {
+			s.logger.Warn("Workspace not found",
+				zap.String("slug", slug),
+				zap.Error(err),
+			)
 			return nil, ErrWorkspaceNotFound
 		}
 		s.logger.Error("Failed to find workspace by slug",
 			zap.String("slug", slug),
 			zap.Error(err),
 		)
-		return nil, ErrWorkspaceNotFound
+		return nil, ErrWorkspaceFailedToGet
 	}
 
 	return workspace, nil

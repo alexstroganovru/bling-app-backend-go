@@ -2,6 +2,7 @@ package useworkspace
 
 import (
 	"context"
+	"errors"
 
 	"go.uber.org/zap"
 
@@ -33,18 +34,28 @@ func (uc *UseCase) CreateWorkspace(
 		return nil, err
 	}
 
-	workspace, err := uc.workspaceService.CreateWorkspace(ctx, newCreateWorkspaceInput(input))
-	if err != nil {
-		uc.logger.Error("Failed to create workspace",
-			zap.String("actor_id", actorID.String()),
-			zap.Error(err),
-		)
-		return nil, ErrWorkspaceFailedToCreate
-	}
+	var workspace *entity.Workspace
+	var member *entity.WorkspaceMember
 
-	member, err := uc.memberService.CreateMember(ctx, newCreateMemberInput(workspace.ID, actorID))
-	if err != nil {
-		uc.logger.Error("Failed to create owner",
+	txCtx := uc.workspaceService.NewTxContext(ctx)
+
+	uc.workspaceService.InTransaction(txCtx, func(ctx context.Context) error {
+		var err error
+		workspace, err = uc.workspaceService.CreateWorkspace(ctx, newCreateWorkspaceInput(input))
+		return err
+	})
+
+	uc.memberService.InTransaction(txCtx, func(ctx context.Context) error {
+		if workspace == nil {
+			return errors.New("workspace not created")
+		}
+		var err error
+		member, err = uc.memberService.CreateMember(ctx, newCreateMemberInput(workspace.ID, actorID))
+		return err
+	})
+
+	if err := uc.workspaceService.RunTransaction(txCtx); err != nil {
+		uc.logger.Error("Failed to create workspace with owner",
 			zap.String("actor_id", actorID.String()),
 			zap.Error(err),
 		)

@@ -13,13 +13,12 @@ import (
 
 // UpdateMemberInput contains the parameters for updating a workspace member
 type UpdateMemberInput struct {
-	ID     entity.WorkspaceMemberID
 	Role   entity.WorkspaceMemberRole
 	Status entity.WorkspaceMemberStatus
 }
 
 // UpdateMember updates a workspace member's role and/or status
-func (s *Service) UpdateMember(ctx context.Context, input UpdateMemberInput) error {
+func (s *Service) UpdateMember(ctx context.Context, memberID entity.WorkspaceMemberID, input UpdateMemberInput) error {
 	newInput, err := rewriteUpdateMemberInput(input)
 	if err != nil {
 		s.logger.Error("Update Member failed: Failed to rewrite input",
@@ -29,16 +28,16 @@ func (s *Service) UpdateMember(ctx context.Context, input UpdateMemberInput) err
 		return ErrMemberFailedToUpdate
 	}
 
-	if err := s.validateUpdateMember(*newInput); err != nil {
+	if err := s.validateUpdateMember(memberID, *newInput); err != nil {
 		return err
 	}
 
-	if err := s.repository.Update(ctx, newUpdateMemberData(*newInput)); err != nil {
+	if err := s.repository.Update(ctx, newUpdateMemberData(memberID, *newInput)); err != nil {
 		if errors.Is(err, workspacememberrepo.ErrMemberNotFound) {
 			return ErrMemberNotFound
 		}
 		s.logger.Error("Failed to update member",
-			zap.String("member_id", input.ID.String()),
+			zap.String("member_id", memberID.String()),
 			zap.Any("input", input),
 			zap.Error(err),
 		)
@@ -52,10 +51,10 @@ func rewriteUpdateMemberInput(input UpdateMemberInput) (*UpdateMemberInput, erro
 	return &input, nil
 }
 
-func (s *Service) validateUpdateMember(input UpdateMemberInput) error {
+func (s *Service) validateUpdateMember(memberID entity.WorkspaceMemberID, input UpdateMemberInput) error {
 	if !ValidateRole(input.Role) {
 		s.logger.Warn("Update Member failed: Role validation failed",
-			zap.String("member_id", input.ID.String()),
+			zap.String("member_id", memberID.String()),
 			zap.String("role", string(input.Role)),
 		)
 		return ErrInvalidRole
@@ -63,7 +62,7 @@ func (s *Service) validateUpdateMember(input UpdateMemberInput) error {
 
 	if !ValidateStatus(input.Status) {
 		s.logger.Warn("Update Member failed: Status validation failed",
-			zap.String("member_id", input.ID.String()),
+			zap.String("member_id", memberID.String()),
 			zap.String("status", string(input.Status)),
 		)
 		return ErrInvalidStatus
@@ -72,9 +71,9 @@ func (s *Service) validateUpdateMember(input UpdateMemberInput) error {
 	return nil
 }
 
-func newUpdateMemberData(input UpdateMemberInput) workspacememberrepo.UpdateData {
+func newUpdateMemberData(memberID entity.WorkspaceMemberID, input UpdateMemberInput) workspacememberrepo.UpdateData {
 	return workspacememberrepo.UpdateData{
-		ID:     input.ID,
+		ID:     memberID,
 		Role:   input.Role,
 		Status: input.Status,
 	}

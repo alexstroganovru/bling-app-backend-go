@@ -17,14 +17,16 @@ type UpdateData struct {
 func (r *Repository) Update(ctx context.Context, data UpdateData) error {
 	query := `
 		UPDATE workspace_memberships
-		SET role = :role, 
-		    status = :status, 
-		    updated_at = NOW()
+		SET role = :role, status = :status
 		WHERE id = :id
 	`
 
 	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, data)
+	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{
+		"id":     data.ID,
+		"role":   data.Role,
+		"status": data.Status,
+	})
 	if err != nil {
 		return err
 	}

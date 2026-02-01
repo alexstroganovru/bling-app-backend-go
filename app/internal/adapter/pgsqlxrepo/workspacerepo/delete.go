@@ -8,7 +8,7 @@ import (
 
 // Delete removes a record from the database (hard delete)
 func (r *Repository) Delete(ctx context.Context, id entity.WorkspaceID) error {
-	query := `DELETE FROM workspaces WHERE id = $1 AND deleted_at IS NULL`
+	query := `DELETE FROM workspaces WHERE id = $1`
 
 	conn := r.GetConn(ctx)
 	result, err := conn.ExecContext(ctx, query, id)
@@ -31,12 +31,12 @@ func (r *Repository) Delete(ctx context.Context, id entity.WorkspaceID) error {
 // SoftDelete marks a record as deleted without removing it (soft delete pattern)
 func (r *Repository) SoftDelete(ctx context.Context, id entity.WorkspaceID) error {
 	query := `
-		UPDATE workspaces SET deleted_at = NOW(), updated_at = NOW() 
-		WHERE id = $1 AND deleted_at IS NULL
+		UPDATE workspaces SET deleted_at = NOW()
+		WHERE id = :id AND deleted_at IS NULL
 	`
 
 	conn := r.GetConn(ctx)
-	result, err := conn.ExecContext(ctx, query, id)
+	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{"id": id})
 	if err != nil {
 		return err
 	}

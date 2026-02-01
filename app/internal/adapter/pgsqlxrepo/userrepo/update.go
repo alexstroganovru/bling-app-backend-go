@@ -28,13 +28,20 @@ func (r *Repository) Update(ctx context.Context, data UpdateData) error {
 		    token_version = :token_version,
 		    failed_login_attempts = :failed_login_attempts,
 		    locked_until = :locked_until,
-		    last_login_at = :last_login_at,
-		    updated_at = NOW()
+		    last_login_at = :last_login_at
 		WHERE id = :id AND deleted_at IS NULL
 	`
 
 	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, data)
+	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{
+		"id":                    data.ID,
+		"username":              data.Username,
+		"status":                data.Status,
+		"token_version":         data.TokenVersion,
+		"failed_login_attempts": data.FailedLoginAttempts,
+		"locked_until":          data.LockedUntil,
+		"last_login_at":         data.LastLoginAt,
+	})
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
 			return ErrUserAlreadyExists

@@ -22,17 +22,27 @@ type CreateAuthEventInput struct {
 
 // Create is a public method to log authentication events
 func (s *Service) Create(ctx context.Context, input CreateAuthEventInput) (*entity.AuthenticationEvent, error) {
+	userID := ""
+	if input.UserID != nil {
+		userID = input.UserID.String()
+	}
+
 	authEvent, err := s.repository.Create(ctx, newCreateData(input))
 	if err != nil {
 		s.logger.Error("Failed to create authentication event",
-			zap.String("userID", input.UserID.String()),
+			zap.String("user_id", userID),
 			zap.Error(err),
 		)
 		return nil, ErrAuthEventFailedToCreate
 	}
 
+	authUserID := ""
+	if authEvent.UserID != nil {
+		authUserID = authEvent.UserID.String()
+	}
+
 	s.logger.Info("Authentication event created successfully",
-		zap.String("user_id", authEvent.UserID.String()),
+		zap.String("user_id", authUserID),
 		zap.String("event_type", string(authEvent.EventType)),
 	)
 

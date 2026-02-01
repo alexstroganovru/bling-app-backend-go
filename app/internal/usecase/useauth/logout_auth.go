@@ -21,8 +21,12 @@ type LogoutInput struct {
 func (uc *UseCase) Logout(ctx context.Context, input LogoutInput) error {
 	_, err := uc.authEventService.Create(ctx, newCreateAuthEventLogoutInput(input))
 	if err != nil {
+		userID := ""
+		if input.UserID != nil {
+			userID = input.UserID.String()
+		}
 		uc.logger.Error("Unexpected error during logout",
-			zap.String("userID", input.UserID.String()),
+			zap.String("user_id", userID),
 			zap.Error(err),
 		)
 		return err

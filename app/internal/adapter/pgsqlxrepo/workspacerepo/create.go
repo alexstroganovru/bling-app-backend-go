@@ -23,8 +23,8 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Works
 	}
 
 	query := `
-		INSERT INTO workspaces (id, name, slug, status, created_at, updated_at)
-		VALUES (:id, :name, :slug, :status, NOW(), NOW())
+		INSERT INTO workspaces (id, name, slug, status)
+		VALUES (:id, :name, :slug, :status)
 	`
 
 	conn := r.GetConn(ctx)

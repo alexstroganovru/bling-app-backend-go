@@ -23,7 +23,7 @@ func (uc *UseCase) CreateWorkspaceMember(
 	actorID entity.UserID,
 
 	input MemberCreateInput,
-) (*entity.WorkspaceMember, error) {
+) (*WorkspaceMemberOutput, error) {
 	workspace, member, err := uc.getWorkspaceAndMember(ctx, workspaceID, actorID)
 	if err != nil {
 		return nil, err
@@ -48,7 +48,7 @@ func (uc *UseCase) CreateWorkspaceMember(
 		return nil, ErrMemberFailedToCreate
 	}
 
-	return member, nil
+	return newWorkspaceMemberOutput(member), nil
 }
 
 func checkPermissionsForCreate(workspace *entity.Workspace, member *entity.WorkspaceMember) error {

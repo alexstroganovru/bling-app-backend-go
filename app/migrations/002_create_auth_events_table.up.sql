@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS auth_events (
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
 
     CONSTRAINT auth_events_event_type_check CHECK (
-        event_type IN ('registration', 'login', 'logout', 'login_failed', 'account_locked', 'token_revoked')
+        event_type IN ('REGISTRATION', 'LOGIN', 'LOGOUT', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'TOKEN_REVOKED'))
     ),
-    CONSTRAINT auth_events_outcome_check CHECK (outcome IN ('success', 'failure'))
+    CONSTRAINT auth_events_outcome_check CHECK (outcome IN ('SUCCESS', 'FAILURE'))
 );
 
 -- Indexes for auth_events table

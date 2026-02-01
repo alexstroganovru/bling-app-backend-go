@@ -19,15 +19,17 @@ type UpdateData struct {
 func (r *Repository) Update(ctx context.Context, data UpdateData) error {
 	query := `
 		UPDATE workspaces
-		SET name = :name, 
-		    slug = :slug, 
-		    status = :status, 
-		    updated_at = NOW()
+		SET name = :name, slug = :slug, status = :status
 		WHERE id = :id AND deleted_at IS NULL
 	`
 
 	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, data)
+	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{
+		"id":     data.ID,
+		"name":   data.Name,
+		"slug":   data.Slug,
+		"status": data.Status,
+	})
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
 			return ErrWorkspaceAlreadyExists

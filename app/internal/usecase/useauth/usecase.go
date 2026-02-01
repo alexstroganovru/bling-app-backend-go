@@ -7,6 +7,7 @@ import (
 	"go.uber.org/zap"
 
 	"blink-backend/internal/entity"
+	"blink-backend/internal/service"
 
 	"blink-backend/internal/service/autheventservice"
 	"blink-backend/internal/service/userservice"
@@ -26,6 +27,8 @@ var (
 )
 
 type userService interface {
+	service.Transactor
+
 	GetUserByID(ctx context.Context, id entity.UserID) (*entity.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*entity.User, error)
 
@@ -34,6 +37,8 @@ type userService interface {
 }
 
 type authEventService interface {
+	service.Transactor
+
 	Create(ctx context.Context, input autheventservice.CreateAuthEventInput) (*entity.AuthenticationEvent, error)
 }
 

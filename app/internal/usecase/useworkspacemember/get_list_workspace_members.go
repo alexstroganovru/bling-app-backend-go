@@ -14,7 +14,7 @@ func (uc *UseCase) GetListWorkspaceMembers(
 
 	workspaceID entity.WorkspaceID,
 	actorID entity.UserID,
-) ([]*entity.WorkspaceMember, error) {
+) ([]*WorkspaceMemberOutput, error) {
 	workspace, member, err := uc.getWorkspaceAndMember(ctx, workspaceID, actorID)
 	if err != nil {
 		return nil, err
@@ -39,7 +39,12 @@ func (uc *UseCase) GetListWorkspaceMembers(
 		return nil, ErrMemberFailedToList
 	}
 
-	return members, nil
+	output := make([]*WorkspaceMemberOutput, len(members))
+	for i, member := range members {
+		output[i] = newWorkspaceMemberOutput(member)
+	}
+
+	return output, nil
 }
 
 func checkPermissionsForGetList(workspace *entity.Workspace, member *entity.WorkspaceMember) error {

@@ -29,8 +29,8 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Authe
 	}
 
 	query := `
-		INSERT INTO auth_events (id, user_id, event_type, ip_address, user_agent, outcome, error_message, created_at)
-		VALUES (:id, :user_id, :event_type, :ip_address, :user_agent, :outcome, :error_message, NOW())
+		INSERT INTO auth_events (id, user_id, event_type, ip_address, user_agent, outcome, error_message)
+		VALUES (:id, :user_id, :event_type, :ip_address, :user_agent, :outcome, :error_message)
 	`
 
 	conn := r.GetConn(ctx)

@@ -22,6 +22,7 @@ var (
 
 	ErrWorkspaceFailedToList   = errors.New("failed to get list of workspaces")
 	ErrWorkspaceFailedToCount  = errors.New("failed to count workspaces")
+	ErrWorkspaceFailedToGet    = errors.New("failed to get workspace")
 	ErrWorkspaceFailedToCreate = errors.New("failed to create workspace")
 	ErrWorkspaceFailedToUpdate = errors.New("failed to update workspace")
 	ErrWorkspaceFailedToDelete = errors.New("failed to delete workspace")
@@ -51,4 +52,16 @@ type Service struct {
 
 func NewService(repository repository, logger *zap.Logger) *Service {
 	return &Service{repository, logger}
+}
+
+func (s *Service) NewTxContext(ctx context.Context) context.Context {
+	return s.repository.NewTxContext(ctx)
+}
+
+func (s *Service) InTransaction(ctx context.Context, txFunc func(ctx context.Context) error) error {
+	return s.repository.InTransaction(ctx, txFunc)
+}
+
+func (s *Service) RunTransaction(ctx context.Context) error {
+	return s.repository.RunTransaction(ctx)
 }

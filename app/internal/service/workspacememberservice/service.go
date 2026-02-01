@@ -21,6 +21,7 @@ var (
 
 	ErrMemberFailedToList   = errors.New("failed to list members")
 	ErrMemberFailedToCreate = errors.New("failed to create member")
+	ErrMemberFailedToGet    = errors.New("failed to get member")
 	ErrMemberFailedToUpdate = errors.New("failed to update member")
 	ErrMemberFailedToDelete = errors.New("failed to delete member")
 )
@@ -45,4 +46,16 @@ type Service struct {
 
 func NewService(repository repository, logger *zap.Logger) *Service {
 	return &Service{repository, logger}
+}
+
+func (s *Service) NewTxContext(ctx context.Context) context.Context {
+	return s.repository.NewTxContext(ctx)
+}
+
+func (s *Service) InTransaction(ctx context.Context, txFunc func(ctx context.Context) error) error {
+	return s.repository.InTransaction(ctx, txFunc)
+}
+
+func (s *Service) RunTransaction(ctx context.Context) error {
+	return s.repository.RunTransaction(ctx)
 }

@@ -41,7 +41,7 @@ func (uc *UseCase) UpdateWorkspaceMember(
 		return err
 	}
 
-	if err := uc.memberService.UpdateMember(ctx, newUpdateMemberInput(memberID, input)); err != nil {
+	if err := uc.memberService.UpdateMember(ctx, memberID, newUpdateMemberInput(input)); err != nil {
 		uc.logger.Error("Failed to update workspace member",
 			zap.String("workspace_id", workspaceID.String()),
 			zap.String("actor_id", actorID.String()),
@@ -67,9 +67,8 @@ func checkPermissionsForUpdate(workspace *entity.Workspace, member *entity.Works
 	return nil
 }
 
-func newUpdateMemberInput(memberID entity.WorkspaceMemberID, input MemberUpdateInput) workspacememberservice.UpdateMemberInput {
+func newUpdateMemberInput(input MemberUpdateInput) workspacememberservice.UpdateMemberInput {
 	return workspacememberservice.UpdateMemberInput{
-		ID:     memberID,
 		Role:   input.Role,
 		Status: input.Status,
 	}

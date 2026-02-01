@@ -27,8 +27,8 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.User,
 	}
 
 	query := `
-		INSERT INTO users (id, username, password, status, token_version, failed_login_attempts, created_at, updated_at)
-		VALUES (:id, :username, :password, :status, :token_version, :failed_login_attempts, NOW(), NOW())
+		INSERT INTO users (id, username, password, status, token_version, failed_login_attempts)
+		VALUES (:id, :username, :password, :status, :token_version, :failed_login_attempts)
 	`
 
 	conn := r.GetConn(ctx)
