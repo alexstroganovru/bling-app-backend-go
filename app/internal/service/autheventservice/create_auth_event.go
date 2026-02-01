@@ -13,10 +13,10 @@ import (
 // CreateAuthEventInput contains the parameters for create authentication event
 type CreateAuthEventInput struct {
 	UserID       *entity.UserID
-	EventType    entity.EventType
+	EventType    entity.AuthEventType
 	IPAddress    string
 	UserAgent    string
-	Outcome      entity.Outcome
+	Outcome      entity.AuthEventOutcome
 	ErrorMessage string
 }
 

@@ -31,11 +31,11 @@ const (
 
 // Workspace represents a tenant/organization in the multi-tenant system
 type Workspace struct {
-	ID        WorkspaceID     `db:"id"`
-	Name      string          `db:"name"`
-	Slug      string          `db:"slug"`
-	Status    WorkspaceStatus `db:"status"`
-	CreatedAt time.Time       `db:"created_at"`
-	UpdatedAt time.Time       `db:"updated_at"`
-	DeletedAt *time.Time      `db:"deleted_at"`
+	ID        WorkspaceID     `db:"id" json:"id"`
+	Name      string          `db:"name" json:"name"`
+	Slug      string          `db:"slug" json:"slug"`
+	Status    WorkspaceStatus `db:"status" json:"status"`
+	CreatedAt time.Time       `db:"created_at" json:"created_at"`
+	UpdatedAt time.Time       `db:"updated_at" json:"updated_at"`
+	DeletedAt *time.Time      `db:"deleted_at" json:"-"`
 }

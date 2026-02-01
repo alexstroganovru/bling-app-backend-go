@@ -36,10 +36,10 @@ const (
 
 // WorkspaceLog represents a single auditable workspace action
 type WorkspaceLog struct {
-	ID          WorkspaceLogID   `db:"id"`
-	WorkspaceID WorkspaceID      `db:"model_id"`
-	EditorID    *UserID          `db:"editor_id"`
-	Type        WorkspaceLogType `db:"type"`
-	Data        []byte           `db:"data"` // JSONB payload
-	CreatedAt   time.Time        `db:"created_at"`
+	ID          WorkspaceLogID   `db:"id" json:"id"`
+	WorkspaceID WorkspaceID      `db:"workspace_id" json:"workspace_id"`
+	EditorID    *UserID          `db:"editor_id" json:"editor_id,omitempty"`
+	Type        WorkspaceLogType `db:"type" json:"type"`
+	Data        []byte           `db:"data" json:"data"`
+	CreatedAt   time.Time        `db:"created_at" json:"created_at"`
 }

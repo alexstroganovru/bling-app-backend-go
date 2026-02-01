@@ -2,7 +2,6 @@ package workspacelogrepo
 
 import (
 	"context"
-	"time"
 
 	"blink-backend/internal/entity"
 )
@@ -17,19 +16,17 @@ type CreateData struct {
 
 // Create inserts a new workspace log entry into the database
 func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.WorkspaceLog, error) {
-	now := time.Now()
 	workspaceLog := entity.WorkspaceLog{
 		ID:          entity.NewWorkspaceLogID(),
 		WorkspaceID: data.WorkspaceID,
 		EditorID:    data.EditorID,
 		Type:        data.Type,
 		Data:        data.Data,
-		CreatedAt:   now,
 	}
 
 	query := `
-		INSERT INTO workspace_logs (id, model_id, editor_id, type, data, created_at)
-		VALUES (:id, :model_id, :editor_id, :type, :data, :created_at)
+		INSERT INTO workspace_logs (id, workspace_id, editor_id, type, data, created_at)
+		VALUES (:id, :workspace_id, :editor_id, :type, :data, NOW())
 	`
 
 	conn := r.GetConn(ctx)

@@ -2,7 +2,6 @@ package autheventrepo
 
 import (
 	"context"
-	"time"
 
 	"blink-backend/internal/entity"
 )
@@ -10,16 +9,15 @@ import (
 // CreateData contains the parameters for authentication event
 type CreateData struct {
 	UserID       *entity.UserID
-	EventType    entity.EventType
+	EventType    entity.AuthEventType
 	IPAddress    *string
 	UserAgent    *string
-	Outcome      entity.Outcome
+	Outcome      entity.AuthEventOutcome
 	ErrorMessage *string
 }
 
 // Create inserts a new authentication event into the database
 func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.AuthenticationEvent, error) {
-	now := time.Now()
 	event := entity.AuthenticationEvent{
 		ID:           entity.NewAuthEventID(),
 		UserID:       data.UserID,
@@ -28,12 +26,11 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Authe
 		UserAgent:    data.UserAgent,
 		Outcome:      data.Outcome,
 		ErrorMessage: data.ErrorMessage,
-		CreatedAt:    now,
 	}
 
 	query := `
 		INSERT INTO auth_events (id, user_id, event_type, ip_address, user_agent, outcome, error_message, created_at)
-		VALUES (:id, :user_id, :event_type, :ip_address, :user_agent, :outcome, :error_message, :created_at)
+		VALUES (:id, :user_id, :event_type, :ip_address, :user_agent, :outcome, :error_message, NOW())
 	`
 
 	conn := r.GetConn(ctx)

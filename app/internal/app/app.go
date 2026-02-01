@@ -9,6 +9,7 @@ import (
 
 	"blink-backend/internal/config"
 
+	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
 
@@ -61,7 +62,7 @@ func NewApp(configPath string) (*App, error) {
 	httpClient := app.newHttpClient()
 	app.http = httpClient
 
-	app.c = NewContainer(app.pgsqlx, app.http)
+	app.c = NewContainer(app.pgsqlx, app.http, app.logger.(*zap.Logger))
 
 	return app, nil
 }

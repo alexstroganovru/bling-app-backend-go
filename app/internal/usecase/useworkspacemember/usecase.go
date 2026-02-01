@@ -21,6 +21,7 @@ var (
 	ErrMemberInsufficientPermissions = errors.New("member does not have sufficient permissions")
 
 	ErrMemberFailedToCreate = errors.New("failed to create workspace member")
+	ErrMemberFailedToList   = errors.New("failed to list workspace members")
 	ErrMemberFailedToUpdate = errors.New("failed to update workspace member")
 	ErrMemberFailedToDelete = errors.New("failed to delete workspace member")
 )

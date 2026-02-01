@@ -52,7 +52,7 @@ func (uc *UseCase) Register(ctx context.Context, input RegisterInput, config Reg
 	}
 
 	authEventInput.UserID = &user.ID
-	authEventInput.Outcome = entity.OutcomeSuccess
+	authEventInput.Outcome = entity.AuthEventOutcomeSuccess
 	_, _ = uc.authEventService.Create(ctx, authEventInput)
 
 	token, expiresAt, err := jwt.GenerateToken(uuid.UUID(user.ID), user.TokenVersion, config.JwtSecret, config.JwtExpireHours)
@@ -61,7 +61,7 @@ func (uc *UseCase) Register(ctx context.Context, input RegisterInput, config Reg
 			zap.String("user_id", user.ID.String()),
 			zap.Error(err),
 		)
-		authEventInput.Outcome = entity.OutcomeFailure
+		authEventInput.Outcome = entity.AuthEventOutcomeFailure
 		authEventInput.ErrorMessage = ErrFailedToGenerateToken.Error()
 		_, _ = uc.authEventService.Create(ctx, authEventInput)
 		return nil, err
@@ -75,10 +75,10 @@ func (uc *UseCase) Register(ctx context.Context, input RegisterInput, config Reg
 func newCreateAuthEventRegisterInput(input RegisterInput) autheventservice.CreateAuthEventInput {
 	return autheventservice.CreateAuthEventInput{
 		UserID:    nil,
-		EventType: entity.EventTypeRegistration,
+		EventType: entity.AuthEventRegistration,
 		IPAddress: input.IPAddress,
 		UserAgent: input.UserAgent,
-		Outcome:   entity.OutcomeFailure,
+		Outcome:   entity.AuthEventOutcomeFailure,
 	}
 }
 

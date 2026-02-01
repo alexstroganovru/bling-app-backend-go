@@ -44,12 +44,11 @@ const (
 
 // WorkspaceMember represents user member in a workspace
 type WorkspaceMember struct {
-	ID          WorkspaceMemberID     `db:"id"`
-	WorkspaceID WorkspaceID           `db:"workspace_id"`
-	UserID      UserID                `db:"user_id"`
-	Role        WorkspaceMemberRole   `db:"role"`
-	Status      WorkspaceMemberStatus `db:"status"`
-	CreatedAt   time.Time             `db:"created_at"`
-	UpdatedAt   time.Time             `db:"updated_at"`
-	DeletedAt   *time.Time            `db:"deleted_at"`
+	ID          WorkspaceMemberID     `db:"id" json:"id"`
+	WorkspaceID WorkspaceID           `db:"workspace_id" json:"workspace_id"`
+	UserID      UserID                `db:"user_id" json:"user_id"`
+	Role        WorkspaceMemberRole   `db:"role" json:"role"`
+	Status      WorkspaceMemberStatus `db:"status" json:"status"`
+	CreatedAt   time.Time             `db:"created_at" json:"created_at"`
+	UpdatedAt   time.Time             `db:"updated_at" json:"updated_at"`
 }

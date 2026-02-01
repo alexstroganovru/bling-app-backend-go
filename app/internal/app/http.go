@@ -26,7 +26,7 @@ func (a *App) StartHTTPServer() error {
 }
 
 func (a *App) startHTTPServer() {
-	handler := v1.NewHandler(a.c.getUseCase(a.logger.(*zap.Logger)), a.cfg, a.logger.(*zap.Logger))
+	handler := v1.NewHandler(a.c.getUseCase(), a.cfg, a.logger.(*zap.Logger))
 
 	router := http.NewRouter()
 	router.

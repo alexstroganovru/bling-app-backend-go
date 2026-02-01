@@ -3,7 +3,6 @@ package userrepo
 import (
 	"context"
 	"strings"
-	"time"
 
 	"blink-backend/internal/entity"
 )
@@ -16,7 +15,6 @@ type CreateData struct {
 
 // Create inserts a new user into the database
 func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.User, error) {
-	now := time.Now()
 	user := entity.User{
 		ID:                  entity.NewUserID(),
 		Username:            data.Username,
@@ -26,13 +24,11 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.User,
 		FailedLoginAttempts: 0,
 		LockedUntil:         nil,
 		LastLoginAt:         nil,
-		CreatedAt:           now,
-		UpdatedAt:           now,
 	}
 
 	query := `
 		INSERT INTO users (id, username, password, status, token_version, failed_login_attempts, created_at, updated_at)
-		VALUES (:id, :username, :password, :status, :token_version, :failed_login_attempts, :created_at, :updated_at)
+		VALUES (:id, :username, :password, :status, :token_version, :failed_login_attempts, NOW(), NOW())
 	`
 
 	conn := r.GetConn(ctx)

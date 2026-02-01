@@ -11,11 +11,13 @@ import (
 	"blink-backend/internal/service/workspacememberservice"
 	"blink-backend/internal/service/workspaceservice"
 	"blink-backend/internal/usecase/useworkspace"
+	"blink-backend/internal/usecase/useworkspacemember"
 )
 
 type UseCase struct {
-	Auth      *useauth.UseCase
-	Workspace *useworkspace.UseCase
+	Auth            *useauth.UseCase
+	Workspace       *useworkspace.UseCase
+	WorkspaceMember *useworkspacemember.UseCase
 }
 
 func NewUseCase(
@@ -29,7 +31,8 @@ func NewUseCase(
 	logger *zap.Logger,
 ) *UseCase {
 	return &UseCase{
-		Auth:      useauth.NewUseCase(userService, authEventService, logger),
-		Workspace: useworkspace.NewUseCase(workspaceService, workspaceMemberService, workspaceLogService, logger),
+		Auth:            useauth.NewUseCase(userService, authEventService, logger),
+		Workspace:       useworkspace.NewUseCase(workspaceService, workspaceMemberService, workspaceLogService, logger),
+		WorkspaceMember: useworkspacemember.NewUseCase(workspaceService, workspaceMemberService, workspaceLogService, logger),
 	}
 }

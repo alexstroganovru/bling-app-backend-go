@@ -13,7 +13,6 @@ import (
 	"blink-backend/internal/adapter/pgsqlxrepo/workspacememberrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/workspacerepo"
 
-	"blink-backend/internal/service"
 	"blink-backend/internal/service/autheventservice"
 	"blink-backend/internal/service/userservice"
 	"blink-backend/internal/service/workspacelogservice"
@@ -21,26 +20,21 @@ import (
 	"blink-backend/internal/service/workspaceservice"
 
 	"blink-backend/internal/usecase"
-	"blink-backend/internal/usecase/useauth"
-	"blink-backend/internal/usecase/useworkspace"
-	"blink-backend/internal/usecase/useworkspacemember"
 )
 
 type Container struct {
 	pgsqlx *sqlx.DB
 	http   *http.Client
+	logger *zap.Logger
 
 	transactor *pgsqlxrepo.Transactor
-
-	deps map[string]interface{}
 }
 
-func NewContainer(pgSqlxConn *sqlx.DB, httpClient *http.Client) *Container {
+func NewContainer(pgSqlxConn *sqlx.DB, httpClient *http.Client, logger *zap.Logger) *Container {
 	return &Container{
 		pgsqlx: pgSqlxConn,
 		http:   httpClient,
-
-		deps: make(map[string]interface{}),
+		logger: logger,
 	}
 }
 
@@ -65,10 +59,6 @@ func (c *Container) getTransactor() pgsqlxrepo.Transactor {
 
 // Repositories
 
-func (c *Container) getRepo() *pgsqlxrepo.Repository {
-	return pgsqlxrepo.NewRepository()
-}
-
 func (c *Container) getUserRepo() *userrepo.Repository {
 	return userrepo.NewRepository(c.getTransactor())
 }
@@ -91,33 +81,29 @@ func (c *Container) getWorkspaceMemberRepo() *workspacememberrepo.Repository {
 
 // Services
 
-func (c *Container) getService() *service.Service {
-	return service.NewService()
-}
-
 func (c *Container) getUserService() *userservice.Service {
-	return userservice.NewService(c.getUserRepo(), a.logger.(*zap.Logger))
+	return userservice.NewService(c.getUserRepo(), c.logger)
 }
 
 func (c *Container) getAuthEventService() *autheventservice.Service {
-	return autheventservice.NewService(c.getAuthEventRepo(), a.logger.(*zap.Logger))
+	return autheventservice.NewService(c.getAuthEventRepo(), c.logger)
 }
 
 func (c *Container) getWorkspaceService() *workspaceservice.Service {
-	return workspaceservice.NewService(c.getWorkspaceRepo(), a.logger.(*zap.Logger))
+	return workspaceservice.NewService(c.getWorkspaceRepo(), c.logger)
 }
 
 func (c *Container) getWorkspaceLogService() *workspacelogservice.Service {
-	return workspacelogservice.NewService(c.getWorkspaceLogRepo(), a.logger.(*zap.Logger))
+	return workspacelogservice.NewService(c.getWorkspaceLogRepo(), c.logger)
 }
 
 func (c *Container) getWorkspaceMemberService() *workspacememberservice.Service {
-	return workspacememberservice.NewService(c.getWorkspaceMemberRepo(), a.logger.(*zap.Logger))
+	return workspacememberservice.NewService(c.getWorkspaceMemberRepo(), c.logger)
 }
 
 // UseCases
 
-func (c *Container) getUseCase(logger *zap.Logger) *usecase.UseCase {
+func (c *Container) getUseCase() *usecase.UseCase {
 	return usecase.NewUseCase(
 		c.getUserService(),
 		c.getAuthEventService(),
@@ -126,30 +112,6 @@ func (c *Container) getUseCase(logger *zap.Logger) *usecase.UseCase {
 		c.getWorkspaceMemberService(),
 		c.getWorkspaceLogService(),
 
-		logger,
-	)
-}
-
-func (c *Container) getUseAuth(logger *zap.Logger) *useauth.UseCase {
-	return useauth.NewUseCase(c.getUserService(), c.getAuthEventService(), logger)
-}
-
-func (c *Container) getWorkspaceUseCase(logger *zap.Logger) *useworkspace.UseCase {
-	return useworkspace.NewUseCase(
-		c.getWorkspaceService(),
-		c.getWorkspaceMemberService(),
-		c.getWorkspaceLogService(),
-
-		logger,
-	)
-}
-
-func (c *Container) getWorkspaceMemberUseCase(logger *zap.Logger) *useworkspacemember.UseCase {
-	return useworkspacemember.NewUseCase(
-		c.getWorkspaceService(),
-		c.getWorkspaceMemberService(),
-		c.getWorkspaceLogService(),
-
-		logger,
+		c.logger,
 	)
 }

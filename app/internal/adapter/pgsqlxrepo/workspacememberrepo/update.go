@@ -20,7 +20,7 @@ func (r *Repository) Update(ctx context.Context, data UpdateData) error {
 		SET role = :role, 
 		    status = :status, 
 		    updated_at = NOW()
-		WHERE id = :id AND deleted_at IS NULL
+		WHERE id = :id
 	`
 
 	conn := r.GetConn(ctx)

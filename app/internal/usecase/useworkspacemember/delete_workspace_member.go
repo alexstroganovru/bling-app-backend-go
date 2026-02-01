@@ -37,7 +37,6 @@ func (uc *UseCase) DeleteWorkspaceMember(
 			zap.String("workspace_id", workspaceID.String()),
 			zap.String("member_id", memberID.String()),
 			zap.String("actor_id", actorID.String()),
-			zap.String("member_id", memberID.String()),
 			zap.Error(err),
 		)
 		return ErrMemberFailedToDelete

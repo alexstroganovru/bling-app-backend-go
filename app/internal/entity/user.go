@@ -23,9 +23,9 @@ func NewUserID() UserID {
 type UserStatus string
 
 const (
-	UserStatusActive   UserStatus = "active"
-	UserStatusLocked   UserStatus = "locked"
-	UserStatusDisabled UserStatus = "disabled"
+	UserStatusActive   UserStatus = "ACTIVE"
+	UserStatusLocked   UserStatus = "LOCKED"
+	UserStatusDisabled UserStatus = "DISABLED"
 )
 
 // User represents a platform user with authentication credentials
@@ -40,7 +40,7 @@ type User struct {
 	LastLoginAt         *time.Time `db:"last_login_at" json:"last_login_at,omitempty"`
 	CreatedAt           time.Time  `db:"created_at" json:"created_at"`
 	UpdatedAt           time.Time  `db:"updated_at" json:"updated_at"`
-	DeletedAt           *time.Time `db:"deleted_at"`
+	DeletedAt           *time.Time `db:"deleted_at" json:"-"`
 }
 
 // IsActive returns true if the user account is active

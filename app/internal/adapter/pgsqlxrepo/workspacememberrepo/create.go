@@ -3,7 +3,6 @@ package workspacememberrepo
 import (
 	"context"
 	"strings"
-	"time"
 
 	"blink-backend/internal/entity"
 )
@@ -18,20 +17,17 @@ type CreateData struct {
 
 // Create inserts a new workspace member into the database
 func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.WorkspaceMember, error) {
-	now := time.Now()
 	member := &entity.WorkspaceMember{
 		ID:          entity.NewWorkspaceMemberID(),
 		WorkspaceID: data.WorkspaceID,
 		UserID:      data.UserID,
 		Role:        data.Role,
 		Status:      data.Status,
-		CreatedAt:   now,
-		UpdatedAt:   now,
 	}
 
 	query := `
 		INSERT INTO workspace_memberships (id, workspace_id, user_id, role, status, created_at, updated_at)
-		VALUES (:id, :workspace_id, :user_id, :role, :status, :created_at, :updated_at)
+		VALUES (:id, :workspace_id, :user_id, :role, :status, NOW(), NOW())
 	`
 
 	conn := r.GetConn(ctx)

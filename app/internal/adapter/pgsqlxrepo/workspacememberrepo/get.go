@@ -15,7 +15,7 @@ func (r *Repository) GetByWorkspaceAndUserID(ctx context.Context, workspaceID en
 	query := `
 		SELECT id, workspace_id, user_id, role, status, created_at, updated_at
 		FROM workspace_memberships
-		WHERE workspace_id = $1 AND user_id = $2 AND deleted_at IS NULL
+		WHERE workspace_id = $1 AND user_id = $2
 	`
 
 	conn := r.GetConn(ctx)

@@ -34,9 +34,9 @@ func (uc *UseCase) Logout(ctx context.Context, input LogoutInput) error {
 func newCreateAuthEventLogoutInput(input LogoutInput) autheventservice.CreateAuthEventInput {
 	return autheventservice.CreateAuthEventInput{
 		UserID:    input.UserID,
-		EventType: entity.EventTypeLogout,
+		EventType: entity.AuthEventLogout,
 		IPAddress: input.IPAddress,
 		UserAgent: input.UserAgent,
-		Outcome:   entity.OutcomeSuccess,
+		Outcome:   entity.AuthEventOutcomeSuccess,
 	}
 }

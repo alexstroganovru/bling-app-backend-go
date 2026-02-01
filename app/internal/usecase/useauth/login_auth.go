@@ -100,7 +100,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 			lockUntil := time.Now().Add(time.Duration(config.LockoutMinutes) * time.Minute)
 			inputUpdate.LockedUntil = &lockUntil
 
-			authEventInput.EventType = entity.EventTypeAccountLocked
+			authEventInput.EventType = entity.AuthEventAccountLocked
 			authEventInput.ErrorMessage = ErrTooManyFailedAttempts.Error()
 
 			uc.logger.Warn("Account locked due to too many failed login attempts",
@@ -144,8 +144,8 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 		return nil, err
 	}
 
-	authEventInput.EventType = entity.EventTypeLogin
-	authEventInput.Outcome = entity.OutcomeSuccess
+	authEventInput.EventType = entity.AuthEventLogin
+	authEventInput.Outcome = entity.AuthEventOutcomeSuccess
 	authEventInput.ErrorMessage = ""
 	_, _ = uc.authEventService.Create(ctx, authEventInput)
 
@@ -156,8 +156,8 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 			zap.Error(err),
 		)
 
-		authEventInput.EventType = entity.EventTypeLoginFailed
-		authEventInput.Outcome = entity.OutcomeFailure
+		authEventInput.EventType = entity.AuthEventLoginFailed
+		authEventInput.Outcome = entity.AuthEventOutcomeFailure
 		authEventInput.ErrorMessage = ErrFailedToGenerateToken.Error()
 		_, _ = uc.authEventService.Create(ctx, authEventInput)
 		return nil, err
@@ -169,10 +169,10 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 func newCreateAuthEventLoginInput(input LoginInput) autheventservice.CreateAuthEventInput {
 	return autheventservice.CreateAuthEventInput{
 		UserID:    nil,
-		EventType: entity.EventTypeLoginFailed,
+		EventType: entity.AuthEventLoginFailed,
 		IPAddress: input.IPAddress,
 		UserAgent: input.UserAgent,
-		Outcome:   entity.OutcomeFailure,
+		Outcome:   entity.AuthEventOutcomeFailure,
 	}
 }
 

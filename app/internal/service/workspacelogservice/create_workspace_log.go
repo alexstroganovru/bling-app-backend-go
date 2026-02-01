@@ -27,7 +27,7 @@ func (s *Service) CreateWorkspaceLog(ctx context.Context, input CreateWorkspaceL
 	workspaceLog, err := s.repository.Create(ctx, newCreateData(input))
 	if err != nil {
 		s.logger.Error("Failed to create workspace log",
-			zap.String("modelID", input.WorkspaceID.String()),
+			zap.String("workspace_id", input.WorkspaceID.String()),
 			zap.Error(err),
 		)
 		return nil, ErrWorkspaceLogFailedToCreate

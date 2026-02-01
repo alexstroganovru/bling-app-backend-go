@@ -2,6 +2,7 @@ package userrepo
 
 import (
 	"context"
+	"fmt"
 
 	"blink-backend/internal/entity"
 )
@@ -14,24 +15,32 @@ type ListData struct {
 	Order  string // Sort order: "ASC" or "DESC"
 }
 
+// allowedSortColumns — whitelist of columns safe for ORDER BY.
+var allowedSortColumns = map[string]bool{
+	"created_at": true,
+	"updated_at": true,
+	"username":   true,
+}
+
 // GetList retrieves all records with pagination
 func (r *Repository) GetList(ctx context.Context, data ListData) ([]*entity.User, error) {
+	data = validateListData(data)
+
 	var users []*entity.User
 
-	query := `
+	// SortBy and Order are validated above — safe for string interpolation.
+	// PostgreSQL does not allow positional parameters ($N) for column names or sort direction.
+	query := fmt.Sprintf(`
         SELECT id, username, password, status, token_version,
-		       failed_login_attempts, locked_until, 
+		       failed_login_attempts, locked_until,
 		       last_login_at, created_at, updated_at
         FROM users
         WHERE deleted_at IS NULL
-        ORDER BY $3 $4
-        LIMIT $1 OFFSET $2
-    `
-
-	data = UpdateListData(data)
+        ORDER BY %s %s
+        LIMIT $1 OFFSET $2`, data.SortBy, data.Order)
 
 	conn := r.GetConn(ctx)
-	err := conn.SelectContext(ctx, &users, query, data.Limit, data.Offset, data.SortBy, data.Order)
+	err := conn.SelectContext(ctx, &users, query, data.Limit, data.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -53,19 +62,19 @@ func (r *Repository) CountList(ctx context.Context) (int, error) {
 	return count, nil
 }
 
-func UpdateListData(data ListData) ListData {
-	if data.Limit == 0 {
-		data.Limit = 50 // Default page size
+// validateListData validates and normalizes pagination parameters.
+func validateListData(data ListData) ListData {
+	if data.Limit <= 0 || data.Limit > 100 {
+		data.Limit = 50
 	}
 	if data.Offset < 0 {
 		data.Offset = 0
 	}
-	if data.SortBy == "" {
+	if !allowedSortColumns[data.SortBy] {
 		data.SortBy = "created_at"
 	}
-	if data.Order == "" {
+	if data.Order != "ASC" && data.Order != "DESC" {
 		data.Order = "DESC"
 	}
-
 	return data
 }

@@ -1,5 +1,7 @@
--- Create workspace_memberships junction table
-CREATE TABLE workspace_memberships (
+-- Migration 004: Create workspace_memberships junction table
+-- Feature: Workspace Management
+
+CREATE TABLE IF NOT EXISTS workspace_memberships (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     workspace_id UUID NOT NULL,
     user_id UUID NOT NULL,

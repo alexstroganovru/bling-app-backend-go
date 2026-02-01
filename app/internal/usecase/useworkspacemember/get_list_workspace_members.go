@@ -36,7 +36,7 @@ func (uc *UseCase) GetListWorkspaceMembers(
 			zap.String("actor_id", actorID.String()),
 			zap.Error(err),
 		)
-		return nil, ErrMemberFailedToCreate
+		return nil, ErrMemberFailedToList
 	}
 
 	return members, nil

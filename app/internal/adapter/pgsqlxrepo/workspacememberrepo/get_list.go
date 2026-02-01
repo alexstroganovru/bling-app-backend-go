@@ -13,7 +13,7 @@ func (r *Repository) GetListByUser(ctx context.Context, userID entity.UserID) ([
 	query := `
 		SELECT id, workspace_id, user_id, role, status, created_at, updated_at
 		FROM workspace_memberships
-		WHERE user_id = $1 AND status != $2 AND deleted_at IS NULL
+		WHERE user_id = $1 AND status != $2
 		ORDER BY created_at DESC
 	`
 
@@ -33,8 +33,8 @@ func (r *Repository) GetListByWorkspace(ctx context.Context, workspaceID entity.
 	query := `
 		SELECT id, workspace_id, user_id, role, status, created_at, updated_at
 		FROM workspace_memberships
-		WHERE workspace_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at ASC
+		WHERE workspace_id = $1
+		ORDER BY created_at DESC
 	`
 
 	conn := r.GetConn(ctx)

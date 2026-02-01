@@ -9,6 +9,11 @@ import (
 // AuthEventID represents the authentication event ID
 type AuthEventID uuid.UUID
 
+// String returns the string representation of the AuthEventID
+func (id AuthEventID) String() string {
+	return uuid.UUID(id).String()
+}
+
 // NewAuthEventID creates a new AuthEventID
 func NewAuthEventID() AuthEventID {
 	return AuthEventID(uuid.New())
@@ -17,38 +22,21 @@ func NewAuthEventID() AuthEventID {
 // AuthEventType represents the type of authentication event
 type AuthEventType string
 
-// EventType is an alias for AuthEventType for backwards compatibility
-type EventType = AuthEventType
-
-// Outcome is an alias for AuthEventOutcome for backwards compatibility
-type Outcome = AuthEventOutcome
-
 const (
-	AuthEventRegistration  AuthEventType = "registration"
-	AuthEventLogin         AuthEventType = "login"
-	AuthEventLogout        AuthEventType = "logout"
-	AuthEventLoginFailed   AuthEventType = "login_failed"
-	AuthEventAccountLocked AuthEventType = "account_locked"
-	AuthEventTokenRevoked  AuthEventType = "token_revoked"
-
-	// Event type constants without prefix (for backwards compatibility)
-	EventTypeRegistration  = AuthEventRegistration
-	EventTypeLogin         = AuthEventLogin
-	EventTypeLogout        = AuthEventLogout
-	EventTypeLoginFailed   = AuthEventLoginFailed
-	EventTypeAccountLocked = AuthEventAccountLocked
+	AuthEventRegistration  AuthEventType = "REGISTRATION"
+	AuthEventLogin         AuthEventType = "LOGIN"
+	AuthEventLogout        AuthEventType = "LOGOUT"
+	AuthEventLoginFailed   AuthEventType = "LOGIN_FAILED"
+	AuthEventAccountLocked AuthEventType = "ACCOUNT_LOCKED"
+	AuthEventTokenRevoked  AuthEventType = "TOKEN_REVOKED"
 )
 
 // AuthEventOutcome represents the outcome of an authentication event
 type AuthEventOutcome string
 
 const (
-	AuthEventOutcomeSuccess AuthEventOutcome = "success"
-	AuthEventOutcomeFailure AuthEventOutcome = "failure"
-
-	// Outcome constants without prefix (for backwards compatibility)
-	OutcomeSuccess = AuthEventOutcomeSuccess
-	OutcomeFailure = AuthEventOutcomeFailure
+	AuthEventOutcomeSuccess AuthEventOutcome = "SUCCESS"
+	AuthEventOutcomeFailure AuthEventOutcome = "FAILURE"
 )
 
 // AuthenticationEvent represents a security audit log entry for authentication activities
