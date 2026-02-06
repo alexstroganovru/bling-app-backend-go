@@ -24,13 +24,8 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Works
 		Data:        data.Data,
 	}
 
-	query := `
-		INSERT INTO workspace_logs (id, workspace_id, editor_id, type, data)
-		VALUES (:id, :workspace_id, :editor_id, :type, :data)
-	`
-
 	conn := r.GetConn(ctx)
-	_, err := conn.NamedExecContext(ctx, query, workspaceLog)
+	_, err := conn.NamedExecContext(ctx, SQL_CREATE, workspaceLog)
 	if err != nil {
 		return nil, err
 	}
