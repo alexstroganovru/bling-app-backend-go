@@ -39,7 +39,7 @@ type userService interface {
 type authEventService interface {
 	service.Transactor
 
-	Create(ctx context.Context, input autheventservice.CreateAuthEventInput) (*entity.AuthenticationEvent, error)
+	CreateAuthEvent(ctx context.Context, input autheventservice.CreateAuthEventInput) (*entity.AuthenticationEvent, error)
 }
 
 type UseCase struct {

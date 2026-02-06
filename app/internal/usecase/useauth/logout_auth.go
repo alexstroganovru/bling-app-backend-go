@@ -19,7 +19,7 @@ type LogoutInput struct {
 
 // Logout orchestrates the user logout process
 func (uc *UseCase) Logout(ctx context.Context, input LogoutInput) error {
-	_, err := uc.authEventService.Create(ctx, newCreateAuthEventLogoutInput(input))
+	_, err := uc.authEventService.CreateAuthEvent(ctx, newCreateAuthEventLogoutInput(input))
 	if err != nil {
 		userID := ""
 		if input.UserID != nil {

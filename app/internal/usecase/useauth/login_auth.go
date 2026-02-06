@@ -49,7 +49,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 			zap.String("username", input.Username),
 		)
 		authEventInput.ErrorMessage = userservice.ErrUserNotFound.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, ErrInvalidCredentials
 	}
 
@@ -62,7 +62,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 			zap.String("user_id", user.ID.String()),
 		)
 		authEventInput.ErrorMessage = ErrAccountDisabled.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, ErrAccountDisabled
 	}
 
@@ -87,7 +87,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 				zap.Time("locked_until", *user.LockedUntil),
 			)
 			authEventInput.ErrorMessage = ErrAccountLocked.Error()
-			_, _ = uc.authEventService.Create(ctx, authEventInput)
+			_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 			return nil, ErrAccountLocked
 		}
 	}
@@ -122,7 +122,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 				zap.String("user_id", user.ID.String()),
 				zap.Error(err),
 			)
-			_, _ = uc.authEventService.Create(ctx, authEventInput)
+			_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 			return nil, err
 		}
 
@@ -140,14 +140,14 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 			zap.Error(err),
 		)
 		authEventInput.ErrorMessage = userservice.ErrUserFailedToUpdate.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, err
 	}
 
 	authEventInput.EventType = entity.AuthEventLogin
 	authEventInput.Outcome = entity.AuthEventOutcomeSuccess
 	authEventInput.ErrorMessage = ""
-	_, _ = uc.authEventService.Create(ctx, authEventInput)
+	_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 
 	token, expiresAt, err := jwt.GenerateToken(uuid.UUID(user.ID), user.TokenVersion, config.JwtSecret, config.JwtExpireHours)
 	if err != nil {
@@ -159,7 +159,7 @@ func (uc *UseCase) Login(ctx context.Context, input LoginInput, config LoginConf
 		authEventInput.EventType = entity.AuthEventLoginFailed
 		authEventInput.Outcome = entity.AuthEventOutcomeFailure
 		authEventInput.ErrorMessage = ErrFailedToGenerateToken.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, err
 	}
 

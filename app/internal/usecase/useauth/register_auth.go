@@ -47,13 +47,13 @@ func (uc *UseCase) Register(ctx context.Context, input RegisterInput, config Reg
 	user, err := uc.userService.CreateUser(ctx, inputCreate, configCreate)
 	if err != nil {
 		authEventInput.ErrorMessage = err.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, err
 	}
 
 	authEventInput.UserID = &user.ID
 	authEventInput.Outcome = entity.AuthEventOutcomeSuccess
-	_, _ = uc.authEventService.Create(ctx, authEventInput)
+	_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 
 	token, expiresAt, err := jwt.GenerateToken(uuid.UUID(user.ID), user.TokenVersion, config.JwtSecret, config.JwtExpireHours)
 	if err != nil {
@@ -63,7 +63,7 @@ func (uc *UseCase) Register(ctx context.Context, input RegisterInput, config Reg
 		)
 		authEventInput.Outcome = entity.AuthEventOutcomeFailure
 		authEventInput.ErrorMessage = ErrFailedToGenerateToken.Error()
-		_, _ = uc.authEventService.Create(ctx, authEventInput)
+		_, _ = uc.authEventService.CreateAuthEvent(ctx, authEventInput)
 		return nil, err
 	}
 
