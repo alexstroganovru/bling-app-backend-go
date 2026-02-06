@@ -14,19 +14,15 @@ type UpdateData struct {
 }
 
 // Update modifies an existing workspace member in the database
-func (r *Repository) Update(ctx context.Context, data UpdateData) error {
-	query := `
-		UPDATE workspace_memberships
-		SET role = :role, status = :status
-		WHERE id = :id
-	`
-
-	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{
-		"id":     data.ID,
+func (r *Repository) Update(ctx context.Context, id entity.WorkspaceMemberID, data UpdateData) error {
+	var sqlData = map[string]interface{}{
+		"id":     id,
 		"role":   data.Role,
 		"status": data.Status,
-	})
+	}
+
+	conn := r.GetConn(ctx)
+	result, err := conn.NamedExecContext(ctx, SQL_UPDATE, sqlData)
 	if err != nil {
 		return err
 	}

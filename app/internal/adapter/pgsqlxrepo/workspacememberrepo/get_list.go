@@ -10,15 +10,8 @@ import (
 func (r *Repository) GetListByUser(ctx context.Context, userID entity.UserID) ([]*entity.WorkspaceMember, error) {
 	var members []*entity.WorkspaceMember
 
-	query := `
-		SELECT id, workspace_id, user_id, role, status, created_at, updated_at
-		FROM workspace_memberships
-		WHERE user_id = $1 AND status != $2
-		ORDER BY created_at DESC
-	`
-
 	conn := r.GetConn(ctx)
-	err := conn.SelectContext(ctx, &members, query, userID, entity.WorkspaceMemberStatusStop)
+	err := conn.SelectContext(ctx, &members, SQL_GET_LIST_BY_USER_ID, userID, entity.WorkspaceMemberStatusStop)
 	if err != nil {
 		return nil, err
 	}
@@ -30,15 +23,8 @@ func (r *Repository) GetListByUser(ctx context.Context, userID entity.UserID) ([
 func (r *Repository) GetListByWorkspace(ctx context.Context, workspaceID entity.WorkspaceID) ([]*entity.WorkspaceMember, error) {
 	var members []*entity.WorkspaceMember
 
-	query := `
-		SELECT id, workspace_id, user_id, role, status, created_at, updated_at
-		FROM workspace_memberships
-		WHERE workspace_id = $1
-		ORDER BY created_at DESC
-	`
-
 	conn := r.GetConn(ctx)
-	err := conn.SelectContext(ctx, &members, query, workspaceID)
+	err := conn.SelectContext(ctx, &members, SQL_GET_LIST_BY_WORKSPACE_ID, workspaceID)
 	if err != nil {
 		return nil, err
 	}

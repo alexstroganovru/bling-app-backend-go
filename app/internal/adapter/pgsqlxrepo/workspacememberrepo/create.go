@@ -25,16 +25,12 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Works
 		Status:      data.Status,
 	}
 
-	query := `
-		INSERT INTO workspace_memberships (id, workspace_id, user_id, role, status)
-		VALUES (:id, :workspace_id, :user_id, :role, :status)
-	`
-
 	conn := r.GetConn(ctx)
-	_, err := conn.NamedExecContext(ctx, query, member)
+	_, err := conn.NamedExecContext(ctx, SQL_CREATE, member)
 	if err != nil {
 		// Check for unique constraint violation
-		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+		if strings.Contains(err.Error(), "duplicate key") ||
+			strings.Contains(err.Error(), "unique constraint") {
 			return nil, ErrMemberAlreadyExists
 		}
 		return nil, err
