@@ -3,6 +3,7 @@ package workspaceservice
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"go.uber.org/zap"
 
@@ -24,7 +25,7 @@ type UpdateWorkspaceInput struct {
 func (s *Service) UpdateWorkspace(ctx context.Context, workspaceID entity.WorkspaceID, input UpdateWorkspaceInput) error {
 	newInput, err := rewriteUpdateWorkspaceInput(input)
 	if err != nil {
-		s.logger.Error("Update Workspace failed: Failed to rewrite input",
+		s.logger.Warn("Update Workspace failed: Failed to rewrite input",
 			zap.Any("input", input),
 			zap.Error(err),
 		)
@@ -35,7 +36,7 @@ func (s *Service) UpdateWorkspace(ctx context.Context, workspaceID entity.Worksp
 		return err
 	}
 
-	if err := s.repository.Update(ctx, newUpdateWorkspaceData(workspaceID, *newInput)); err != nil {
+	if err := s.repository.Update(ctx, workspaceID, newUpdateWorkspaceData(*newInput)); err != nil {
 		if errors.Is(err, workspacerepo.ErrWorkspaceNotFound) {
 			return ErrWorkspaceNotFound
 		}
@@ -56,6 +57,8 @@ func (s *Service) UpdateWorkspace(ctx context.Context, workspaceID entity.Worksp
 }
 
 func rewriteUpdateWorkspaceInput(input UpdateWorkspaceInput) (*UpdateWorkspaceInput, error) {
+	input.Name = strings.TrimSpace(input.Name)
+
 	if input.Slug == "" {
 		input.Slug = slugify.GenerateSlug(input.Name)
 	} else {
@@ -68,39 +71,26 @@ func rewriteUpdateWorkspaceInput(input UpdateWorkspaceInput) (*UpdateWorkspaceIn
 func (s *Service) validateUpdateWorkspace(ctx context.Context, workspaceID entity.WorkspaceID, input UpdateWorkspaceInput) error {
 	workspace, err := s.GetWorkspaceByID(ctx, workspaceID)
 	if err != nil {
-		s.logger.Warn("Update Workspace failed: workspace not found",
-			zap.String("workspace_id", workspaceID.String()),
-			zap.Error(err),
-		)
 		return ErrWorkspaceNotFound
 	}
 
-	if input.Status != workspace.Status {
-		if !ValidateStatus(input.Status) {
-			s.logger.Warn("Update Workspace failed: Invalid status",
-				zap.String("workspace_id", workspaceID.String()),
-				zap.String("status", string(input.Status)),
-			)
-			return ErrInvalidStatus
+	if input.Name != workspace.Name {
+		if err := ValidateName(input.Name); err != nil {
+			return err
 		}
+	}
+
+	if input.Status != workspace.Status && !ValidateStatus(input.Status) {
+		return ErrInvalidStatus
 	}
 
 	if input.Slug != workspace.Slug {
 		if err := ValidateSlug(input.Slug); err != nil {
-			s.logger.Warn("Update Workspace failed: Slug validation failed",
-				zap.String("workspace_id", workspaceID.String()),
-				zap.String("slug", input.Slug),
-				zap.Error(err),
-			)
 			return err
 		}
 
 		existsWorkspace, err := s.GetWorkspaceBySlug(ctx, input.Slug)
 		if err == nil && existsWorkspace != nil {
-			s.logger.Warn("Update Workspace failed: Slug already exists",
-				zap.String("workspace_id", workspaceID.String()),
-				zap.String("slug", input.Slug),
-			)
 			return ErrSlugAlreadyExists
 		}
 	}
@@ -108,9 +98,8 @@ func (s *Service) validateUpdateWorkspace(ctx context.Context, workspaceID entit
 	return nil
 }
 
-func newUpdateWorkspaceData(workspaceID entity.WorkspaceID, input UpdateWorkspaceInput) workspacerepo.UpdateData {
+func newUpdateWorkspaceData(input UpdateWorkspaceInput) workspacerepo.UpdateData {
 	return workspacerepo.UpdateData{
-		ID:     workspaceID,
 		Name:   input.Name,
 		Slug:   input.Slug,
 		Status: input.Status,

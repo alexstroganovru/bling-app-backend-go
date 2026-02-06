@@ -40,7 +40,7 @@ type repository interface {
 	GetBySlug(ctx context.Context, slug string) (*entity.Workspace, error)
 
 	Create(ctx context.Context, data workspacerepo.CreateData) (*entity.Workspace, error)
-	Update(ctx context.Context, data workspacerepo.UpdateData) error
+	Update(ctx context.Context, id entity.WorkspaceID, data workspacerepo.UpdateData) error
 	Delete(ctx context.Context, id entity.WorkspaceID) error
 	SoftDelete(ctx context.Context, id entity.WorkspaceID) error
 }

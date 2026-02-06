@@ -1,10 +1,34 @@
 package workspaceservice
 
 import (
+	"strings"
 	"testing"
 
 	"blink-backend/internal/entity"
 )
+
+func BenchmarkValidateName_Valid(b *testing.B) {
+	name := "My Workspace Name"
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = ValidateName(name)
+	}
+}
+
+func BenchmarkValidateName_Invalid_Empty(b *testing.B) {
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = ValidateName("")
+	}
+}
+
+func BenchmarkValidateName_Invalid_TooLong(b *testing.B) {
+	long := strings.Repeat("a", 300)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = ValidateName(long)
+	}
+}
 
 func BenchmarkValidateSlug(b *testing.B) {
 	validSlug := "valid-workspace-slug"

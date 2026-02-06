@@ -1,12 +1,57 @@
 package workspaceservice
 
 import (
+	"strings"
 	"testing"
 
 	"blink-backend/pkg/slugify"
 
 	"blink-backend/internal/entity"
 )
+
+func TestValidateName(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		wantErr bool
+	}{
+		// Valid inputs
+		{"valid name", "My Workspace", false},
+		{"valid with numbers", "Workspace 123", false},
+		{"single character", "A", false},
+		{"max length (255)", strings.Repeat("a", 255), false},
+
+		// Invalid — empty/whitespace
+		{"empty string", "", true},
+		{"only spaces", "   ", true},
+		{"only tabs", "\t\t", true},
+
+		// Invalid — too long
+		{"256 characters", strings.Repeat("a", 256), true},
+		{"300 characters", strings.Repeat("b", 300), true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateName(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("ValidateName(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateName_ErrorTypes(t *testing.T) {
+	err := ValidateName("")
+	if err != ErrNameTooShort {
+		t.Errorf("ValidateName(\"\") = %v, want ErrNameTooShort", err)
+	}
+
+	err = ValidateName(strings.Repeat("a", 256))
+	if err != ErrNameTooLong {
+		t.Errorf("ValidateName(256 chars) = %v, want ErrNameTooLong", err)
+	}
+}
 
 func TestValidateSlug(t *testing.T) {
 	tests := []struct {

@@ -12,6 +12,51 @@ import (
 	"blink-backend/internal/entity"
 )
 
+func TestValidateNameProperties(t *testing.T) {
+	properties := gopter.NewProperties(nil)
+
+	// Property: non-empty trimmed strings within length pass validation
+	properties.Property("valid names pass validation", prop.ForAll(
+		func(s string) bool {
+			trimmed := strings.TrimSpace(s)
+			if len(trimmed) >= 1 && len(trimmed) <= 255 {
+				return ValidateName(s) == nil
+			}
+			return true
+		},
+		gen.AlphaString(),
+	))
+
+	// Property: empty or whitespace-only strings fail validation
+	properties.Property("whitespace-only strings fail validation", prop.ForAll(
+		func(n int) bool {
+			if n <= 0 {
+				return true
+			}
+			if n > 100 {
+				n = 100
+			}
+			spaces := strings.Repeat(" ", n)
+			return ValidateName(spaces) != nil
+		},
+		gen.IntRange(1, 100),
+	))
+
+	// Property: strings over 255 chars fail validation
+	properties.Property("too long names fail validation", prop.ForAll(
+		func(n int) bool {
+			name := strings.Repeat("a", n)
+			if n > 255 {
+				return ValidateName(name) != nil
+			}
+			return true
+		},
+		gen.IntRange(256, 500),
+	))
+
+	properties.TestingRun(t)
+}
+
 func TestValidateSlugProperties(t *testing.T) {
 	properties := gopter.NewProperties(nil)
 

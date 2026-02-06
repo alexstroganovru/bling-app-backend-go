@@ -1,9 +1,17 @@
 package workspaceservice
 
 import (
+	"errors"
+	"strings"
+
 	"blink-backend/pkg/slugify"
 
 	"blink-backend/internal/entity"
+)
+
+var (
+	ErrNameTooShort = errors.New("workspace name must be at least 1 character")
+	ErrNameTooLong  = errors.New("workspace name must be at most 255 characters")
 )
 
 // workspaceSlugRequirements returns validation requirements for workspace slugs
@@ -36,6 +44,18 @@ func workspaceReservedSlugs() map[string]bool {
 		"dev":       true,
 		"test":      true,
 	}
+}
+
+// ValidateName validates a project name
+func ValidateName(name string) error {
+	trimmed := strings.TrimSpace(name)
+	if len(trimmed) < 1 {
+		return ErrNameTooShort
+	}
+	if len(trimmed) > 255 {
+		return ErrNameTooLong
+	}
+	return nil
 }
 
 // ValidateSlug validates a workspace slug according to RFC 1123 subdomain standards

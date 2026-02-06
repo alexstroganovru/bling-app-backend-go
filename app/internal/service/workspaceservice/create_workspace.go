@@ -3,6 +3,7 @@ package workspaceservice
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"go.uber.org/zap"
 
@@ -23,7 +24,7 @@ type CreateWorkspaceInput struct {
 func (s *Service) CreateWorkspace(ctx context.Context, input CreateWorkspaceInput) (*entity.Workspace, error) {
 	newInput, err := rewriteCreateWorkspaceInput(input)
 	if err != nil {
-		s.logger.Error("Create Workspace failed: Failed to rewrite input",
+		s.logger.Warn("Create Workspace failed: Failed to rewrite input",
 			zap.Any("input", input),
 			zap.Error(err),
 		)
@@ -52,6 +53,8 @@ func (s *Service) CreateWorkspace(ctx context.Context, input CreateWorkspaceInpu
 }
 
 func rewriteCreateWorkspaceInput(input CreateWorkspaceInput) (*CreateWorkspaceInput, error) {
+	input.Name = strings.TrimSpace(input.Name)
+
 	if input.Slug == "" {
 		input.Slug = slugify.GenerateSlug(input.Name)
 	} else {
@@ -62,19 +65,16 @@ func rewriteCreateWorkspaceInput(input CreateWorkspaceInput) (*CreateWorkspaceIn
 }
 
 func (s *Service) validateCreateWorkspace(ctx context.Context, input CreateWorkspaceInput) error {
+	if err := ValidateName(input.Name); err != nil {
+		return err
+	}
+
 	if err := ValidateSlug(input.Slug); err != nil {
-		s.logger.Warn("Create Workspace failed: Slug validation failed",
-			zap.String("slug", input.Slug),
-			zap.Error(err),
-		)
 		return err
 	}
 
 	workspace, err := s.GetWorkspaceBySlug(ctx, input.Slug)
 	if err == nil && workspace != nil {
-		s.logger.Warn("Create Workspace failed: Slug already exists",
-			zap.String("slug", input.Slug),
-		)
 		return ErrSlugAlreadyExists
 	}
 
