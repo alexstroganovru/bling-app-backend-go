@@ -8,15 +8,19 @@ import (
 
 	"blink-backend/internal/adapter/pgsqlxrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/autheventrepo"
+	"blink-backend/internal/adapter/pgsqlxrepo/projectrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/userrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/workspacelogrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/workspacememberrepo"
+	"blink-backend/internal/adapter/pgsqlxrepo/workspaceprojectrepo"
 	"blink-backend/internal/adapter/pgsqlxrepo/workspacerepo"
 
 	"blink-backend/internal/service/autheventservice"
+	"blink-backend/internal/service/projectservice"
 	"blink-backend/internal/service/userservice"
 	"blink-backend/internal/service/workspacelogservice"
 	"blink-backend/internal/service/workspacememberservice"
+	"blink-backend/internal/service/workspaceprojectservice"
 	"blink-backend/internal/service/workspaceservice"
 
 	"blink-backend/internal/usecase"
@@ -79,6 +83,14 @@ func (c *Container) getWorkspaceMemberRepo() *workspacememberrepo.Repository {
 	return workspacememberrepo.NewRepository(c.getTransactor())
 }
 
+func (c *Container) getWorkspaceProjectRepo() *workspaceprojectrepo.Repository {
+	return workspaceprojectrepo.NewRepository(c.getTransactor())
+}
+
+func (c *Container) getProjectRepo() *projectrepo.Repository {
+	return projectrepo.NewRepository(c.getTransactor())
+}
+
 // Services
 
 func (c *Container) getUserService() *userservice.Service {
@@ -101,6 +113,18 @@ func (c *Container) getWorkspaceMemberService() *workspacememberservice.Service 
 	return workspacememberservice.NewService(c.getWorkspaceMemberRepo(), c.logger)
 }
 
+func (c *Container) getWorkspaceProjectService() *workspaceprojectservice.Service {
+	return workspaceprojectservice.NewService(
+		c.getWorkspaceProjectRepo(),
+		c.getProjectService(),
+		c.logger,
+	)
+}
+
+func (c *Container) getProjectService() *projectservice.Service {
+	return projectservice.NewService(c.getProjectRepo(), c.logger)
+}
+
 // UseCases
 
 func (c *Container) getUseCase() *usecase.UseCase {
@@ -111,6 +135,9 @@ func (c *Container) getUseCase() *usecase.UseCase {
 		c.getWorkspaceService(),
 		c.getWorkspaceMemberService(),
 		c.getWorkspaceLogService(),
+		c.getWorkspaceProjectService(),
+
+		c.getProjectService(),
 
 		c.logger,
 	)
