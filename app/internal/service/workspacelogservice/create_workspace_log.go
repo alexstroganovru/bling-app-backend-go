@@ -34,7 +34,7 @@ func (s *Service) CreateWorkspaceLog(ctx context.Context, input CreateWorkspaceL
 	}
 
 	s.logger.Info("Workspace log created successfully",
-		zap.String("model_id", input.WorkspaceID.String()),
+		zap.String("workspace_id", input.WorkspaceID.String()),
 		zap.String("type", string(input.Type)),
 	)
 
@@ -43,9 +43,6 @@ func (s *Service) CreateWorkspaceLog(ctx context.Context, input CreateWorkspaceL
 
 func (s *Service) validateCreateWorkspaceLog(input CreateWorkspaceLogInput) error {
 	if !ValidateType(input.Type) {
-		s.logger.Warn("Create Workspace Log failed: Type validation failed",
-			zap.String("type", string(input.Type)),
-		)
 		return ErrInvalidType
 	}
 
