@@ -12,16 +12,8 @@ import (
 func (r *Repository) GetByID(ctx context.Context, id entity.UserID) (*entity.User, error) {
 	var user entity.User
 
-	query := `
-		SELECT id, username, password, status, token_version,
-		       failed_login_attempts, locked_until, 
-		       last_login_at, created_at, updated_at
-		FROM users
-		WHERE id = $1 AND deleted_at IS NULL
-	`
-
 	conn := r.GetConn(ctx)
-	err := conn.GetContext(ctx, &user, query, id)
+	err := conn.GetContext(ctx, &user, SQL_GET_BY_ID, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrUserNotFound
@@ -36,16 +28,8 @@ func (r *Repository) GetByID(ctx context.Context, id entity.UserID) (*entity.Use
 func (r *Repository) GetByUsername(ctx context.Context, username string) (*entity.User, error) {
 	var user entity.User
 
-	query := `
-		SELECT id, username, password, status, token_version,
-		       failed_login_attempts, locked_until, 
-		       last_login_at, created_at, updated_at
-		FROM users
-		WHERE username = $1 AND deleted_at IS NULL
-	`
-
 	conn := r.GetConn(ctx)
-	err := conn.GetContext(ctx, &user, query, username)
+	err := conn.GetContext(ctx, &user, SQL_GET_BY_USERNAME, username)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrUserNotFound

@@ -26,15 +26,11 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.User,
 		LastLoginAt:         nil,
 	}
 
-	query := `
-		INSERT INTO users (id, username, password, status, token_version, failed_login_attempts)
-		VALUES (:id, :username, :password, :status, :token_version, :failed_login_attempts)
-	`
-
 	conn := r.GetConn(ctx)
-	_, err := conn.NamedExecContext(ctx, query, user)
+	_, err := conn.NamedExecContext(ctx, SQL_CREATE, user)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+		if strings.Contains(err.Error(), "duplicate key") ||
+			strings.Contains(err.Error(), "unique constraint") {
 			return nil, ErrUserAlreadyExists
 		}
 		return nil, err

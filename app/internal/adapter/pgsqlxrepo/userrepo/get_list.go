@@ -24,20 +24,11 @@ var allowedSortColumns = map[string]bool{
 
 // GetList retrieves all records with pagination
 func (r *Repository) GetList(ctx context.Context, data ListData) ([]*entity.User, error) {
-	data = validateListData(data)
-
 	var users []*entity.User
 
-	// SortBy and Order are validated above — safe for string interpolation.
-	// PostgreSQL does not allow positional parameters ($N) for column names or sort direction.
-	query := fmt.Sprintf(`
-        SELECT id, username, password, status, token_version,
-		       failed_login_attempts, locked_until,
-		       last_login_at, created_at, updated_at
-        FROM users
-        WHERE deleted_at IS NULL
-        ORDER BY %s %s
-        LIMIT $1 OFFSET $2`, data.SortBy, data.Order)
+	data = validateListData(data)
+
+	query := fmt.Sprintf(SQL_GET_LIST, data.SortBy, data.Order)
 
 	conn := r.GetConn(ctx)
 	err := conn.SelectContext(ctx, &users, query, data.Limit, data.Offset)
@@ -50,11 +41,9 @@ func (r *Repository) GetList(ctx context.Context, data ListData) ([]*entity.User
 
 // CountList returns the total number of records (useful for pagination)
 func (r *Repository) CountList(ctx context.Context) (int, error) {
-	query := `SELECT COUNT(*) FROM users WHERE deleted_at IS NULL`
-
 	conn := r.GetConn(ctx)
 	var count int
-	err := conn.GetContext(ctx, &count, query)
+	err := conn.GetContext(ctx, &count, SQL_COUNT_LIST)
 	if err != nil {
 		return 0, err
 	}
