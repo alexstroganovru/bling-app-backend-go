@@ -34,8 +34,10 @@ type repository interface {
 
 	GetByWorkspaceAndUserID(ctx context.Context, workspaceID entity.WorkspaceID, userID entity.UserID) (*entity.WorkspaceMember, error)
 
+	GetByID(ctx context.Context, memberID entity.WorkspaceMemberID) (*entity.WorkspaceMember, error)
+
 	Create(ctx context.Context, data workspacememberrepo.CreateData) (*entity.WorkspaceMember, error)
-	Update(ctx context.Context, data workspacememberrepo.UpdateData) error
+	Update(ctx context.Context, id entity.WorkspaceMemberID, data workspacememberrepo.UpdateData) error
 	Delete(ctx context.Context, id entity.WorkspaceMemberID) error
 }
 

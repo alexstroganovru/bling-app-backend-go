@@ -23,7 +23,7 @@ type CreateMemberInput struct {
 func (s *Service) CreateMember(ctx context.Context, input CreateMemberInput) (*entity.WorkspaceMember, error) {
 	newInput, err := rewriteCreateMemberInput(input)
 	if err != nil {
-		s.logger.Error("Create Member failed: Failed to rewrite input",
+		s.logger.Warn("Create Member failed: Failed to rewrite input",
 			zap.Any("input", input),
 			zap.Error(err),
 		)
@@ -55,19 +55,11 @@ func rewriteCreateMemberInput(input CreateMemberInput) (*CreateMemberInput, erro
 
 func (s *Service) validateCreateMember(ctx context.Context, input CreateMemberInput) error {
 	if !ValidateRole(input.Role) {
-		s.logger.Warn("Create Member failed: Role validation failed",
-			zap.String("workspace_id", input.WorkspaceID.String()),
-			zap.String("role", string(input.Role)),
-		)
 		return ErrInvalidRole
 	}
 
-	existingMember, err := s.repository.GetByWorkspaceAndUserID(ctx, input.WorkspaceID, input.UserID)
-	if err == nil && existingMember != nil {
-		s.logger.Warn("Create Member failed: User already a member",
-			zap.String("workspace_id", input.WorkspaceID.String()),
-			zap.String("user_id", input.UserID.String()),
-		)
+	member, err := s.repository.GetByWorkspaceAndUserID(ctx, input.WorkspaceID, input.UserID)
+	if err == nil && member != nil {
 		return ErrMemberAlreadyExists
 	}
 
