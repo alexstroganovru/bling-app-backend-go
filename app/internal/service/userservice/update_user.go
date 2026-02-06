@@ -24,21 +24,22 @@ type UpdateUserInput struct {
 
 // UpdateUser updates user account
 // Input: UpdateUserInput
-func (s *Service) UpdateUser(ctx context.Context, id entity.UserID, input UpdateUserInput) error {
-	if err := s.validateUpdateUser(ctx, id, input); err != nil {
-		return err
-	}
-
+func (s *Service) UpdateUser(ctx context.Context, userID entity.UserID, input UpdateUserInput) error {
 	newInput, err := rewriteUpdateUserInput(input)
 	if err != nil {
-		s.logger.Error("Update User failed: Failed to rewrite input",
+		s.logger.Warn("Update User failed: Failed to rewrite input",
+			zap.String("userID", userID.String()),
 			zap.String("username", input.Username),
 			zap.Error(err),
 		)
 		return ErrUserFailedToUpdate
 	}
 
-	if err := s.repository.Update(ctx, newUpdateUserData(id, *newInput)); err != nil {
+	if err := s.validateUpdateUser(ctx, userID, *newInput); err != nil {
+		return err
+	}
+
+	if err := s.repository.Update(ctx, userID, newUpdateUserData(*newInput)); err != nil {
 		if errors.Is(err, userrepo.ErrUserNotFound) {
 			return ErrUserNotFound
 		}
@@ -46,48 +47,35 @@ func (s *Service) UpdateUser(ctx context.Context, id entity.UserID, input Update
 			return ErrUserAlreadyExists
 		}
 		s.logger.Error("Failed to update user",
-			zap.String("userID", id.String()),
+			zap.String("userID", userID.String()),
 			zap.Any("input", input),
 			zap.Error(err),
 		)
 		return ErrUserFailedToUpdate
 	}
 
-	s.logger.Info("User updated successfully", zap.String("user_id", id.String()))
+	s.logger.Info("User updated successfully", zap.String("user_id", userID.String()))
 
 	return nil
 }
 
 func rewriteUpdateUserInput(input UpdateUserInput) (*UpdateUserInput, error) {
-	// Add rewrite input logic
-
 	return &input, nil
 }
 
-func (s *Service) validateUpdateUser(ctx context.Context, id entity.UserID, input UpdateUserInput) error {
-	if err := ValidateUsername(input.Username); err != nil {
-		s.logger.Warn("Update User failed: Username validation failed",
-			zap.String("username", input.Username),
-			zap.Error(err),
-		)
-		return ErrUsernameValidation
-	}
-
-	user, err := s.GetUserByID(ctx, id)
+func (s *Service) validateUpdateUser(ctx context.Context, userId entity.UserID, input UpdateUserInput) error {
+	user, err := s.GetUserByID(ctx, userId)
 	if err != nil {
-		s.logger.Warn("Update User failed: user not found",
-			zap.String("userID", id.String()),
-			zap.Error(err),
-		)
 		return ErrUserNotFound
 	}
 
 	if user.Username != input.Username {
+		if err := ValidateUsername(input.Username); err != nil {
+			return ErrUsernameValidation
+		}
+
 		existsUser, err := s.GetUserByUsername(ctx, input.Username)
 		if err == nil && existsUser != nil {
-			s.logger.Warn("Update User failed: Username already exists",
-				zap.String("username", input.Username),
-			)
 			return ErrUsernameAlreadyExists
 		}
 	}
@@ -95,9 +83,8 @@ func (s *Service) validateUpdateUser(ctx context.Context, id entity.UserID, inpu
 	return nil
 }
 
-func newUpdateUserData(id entity.UserID, input UpdateUserInput) userrepo.UpdateData {
+func newUpdateUserData(input UpdateUserInput) userrepo.UpdateData {
 	return userrepo.UpdateData{
-		ID:                  id,
 		Username:            input.Username,
 		Status:              input.Status,
 		TokenVersion:        input.TokenVersion,

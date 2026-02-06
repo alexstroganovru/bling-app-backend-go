@@ -32,7 +32,7 @@ func (s *Service) CreateUser(ctx context.Context, input CreateUserInput, config 
 
 	newInput, err := rewriteCreateUserInput(input, config)
 	if err != nil {
-		s.logger.Error("Create User failed: Failed to rewrite input",
+		s.logger.Warn("Create User failed: Failed to rewrite input",
 			zap.String("username", input.Username),
 			zap.Error(err),
 		)
@@ -70,26 +70,15 @@ func rewriteCreateUserInput(input CreateUserInput, config CreateUserConfig) (*Cr
 
 func (s *Service) validateCreateUser(ctx context.Context, input CreateUserInput) error {
 	if err := ValidateUsername(input.Username); err != nil {
-		s.logger.Warn("Create User failed: Username validation failed",
-			zap.String("username", input.Username),
-			zap.Error(err),
-		)
 		return ErrUsernameValidation
 	}
 
 	if err := ValidatePassword(input.Password); err != nil {
-		s.logger.Warn("Create User failed: Password validation failed",
-			zap.String("username", input.Username),
-			zap.Error(err),
-		)
 		return ErrPasswordValidation
 	}
 
 	user, err := s.GetUserByUsername(ctx, input.Username)
 	if err == nil && user != nil {
-		s.logger.Warn("Create User failed: Username already exists",
-			zap.String("username", input.Username),
-		)
 		return ErrUsernameAlreadyExists
 	}
 

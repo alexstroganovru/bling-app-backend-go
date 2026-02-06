@@ -39,7 +39,7 @@ type repository interface {
 	GetByUsername(ctx context.Context, username string) (*entity.User, error)
 
 	Create(ctx context.Context, data userrepo.CreateData) (*entity.User, error)
-	Update(ctx context.Context, data userrepo.UpdateData) error
+	Update(ctx context.Context, id entity.UserID, data userrepo.UpdateData) error
 	Delete(ctx context.Context, id entity.UserID) error
 	SoftDelete(ctx context.Context, id entity.UserID) error
 }
