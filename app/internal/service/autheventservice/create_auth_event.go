@@ -20,8 +20,8 @@ type CreateAuthEventInput struct {
 	ErrorMessage string
 }
 
-// Create is a public method to log authentication events
-func (s *Service) Create(ctx context.Context, input CreateAuthEventInput) (*entity.AuthenticationEvent, error) {
+// CreateAuthEvent is a public method to log authentication events
+func (s *Service) CreateAuthEvent(ctx context.Context, input CreateAuthEventInput) (*entity.AuthenticationEvent, error) {
 	userID := ""
 	if input.UserID != nil {
 		userID = input.UserID.String()
