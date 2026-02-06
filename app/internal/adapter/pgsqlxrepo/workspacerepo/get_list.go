@@ -24,18 +24,11 @@ var allowedSortColumns = map[string]bool{
 
 // GetList retrieves all records with pagination
 func (r *Repository) GetList(ctx context.Context, data ListData) ([]*entity.Workspace, error) {
-	data = validateListData(data)
-
 	var workspaces []*entity.Workspace
 
-	// SortBy and Order are validated above — safe for string interpolation.
-	// PostgreSQL does not allow positional parameters ($N) for column names or sort direction.
-	query := fmt.Sprintf(`
-        SELECT id, name, slug, status, created_at, updated_at
-        FROM workspaces
-        WHERE deleted_at IS NULL
-        ORDER BY %s %s
-        LIMIT $1 OFFSET $2`, data.SortBy, data.Order)
+	data = validateListData(data)
+
+	query := fmt.Sprintf(SQL_GET_LIST, data.SortBy, data.Order)
 
 	conn := r.GetConn(ctx)
 	err := conn.SelectContext(ctx, &workspaces, query, data.Limit, data.Offset)
@@ -48,11 +41,10 @@ func (r *Repository) GetList(ctx context.Context, data ListData) ([]*entity.Work
 
 // CountList returns the total number of records (useful for pagination)
 func (r *Repository) CountList(ctx context.Context) (int, error) {
-	query := `SELECT COUNT(*) FROM workspaces WHERE deleted_at IS NULL`
+	var count int
 
 	conn := r.GetConn(ctx)
-	var count int
-	err := conn.GetContext(ctx, &count, query)
+	err := conn.GetContext(ctx, &count, SQL_COUNT_LIST)
 	if err != nil {
 		return 0, err
 	}
@@ -62,19 +54,14 @@ func (r *Repository) CountList(ctx context.Context) (int, error) {
 
 // GetListByIDs retrieves multiple workspaces by their IDs (batch loading)
 func (r *Repository) GetListByIDs(ctx context.Context, ids []entity.WorkspaceID) ([]*entity.Workspace, error) {
+	var workspaces []*entity.Workspace
+
 	if len(ids) == 0 {
-		return []*entity.Workspace{}, nil
+		return workspaces, nil
 	}
 
-	var workspaces []*entity.Workspace
-	query := `
-		SELECT id, name, slug, status, created_at, updated_at
-		FROM workspaces
-		WHERE id = ANY($1) AND deleted_at IS NULL
-	`
-
 	conn := r.GetConn(ctx)
-	err := conn.SelectContext(ctx, &workspaces, query, ids)
+	err := conn.SelectContext(ctx, &workspaces, SQL_GET_LIST_BY_IDS, ids)
 	if err != nil {
 		return nil, err
 	}

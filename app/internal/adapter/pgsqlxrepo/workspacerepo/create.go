@@ -22,15 +22,11 @@ func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.Works
 		Status: entity.WorkspaceStatusActive,
 	}
 
-	query := `
-		INSERT INTO workspaces (id, name, slug, status)
-		VALUES (:id, :name, :slug, :status)
-	`
-
 	conn := r.GetConn(ctx)
-	_, err := conn.NamedExecContext(ctx, query, workspace)
+	_, err := conn.NamedExecContext(ctx, SQL_CREATE, workspace)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+		if strings.Contains(err.Error(), "duplicate key") ||
+			strings.Contains(err.Error(), "unique constraint") {
 			return nil, ErrWorkspaceAlreadyExists
 		}
 		return nil, err

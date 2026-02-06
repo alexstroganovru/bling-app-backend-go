@@ -9,29 +9,25 @@ import (
 
 // UpdateData contains the parameters for update workspace
 type UpdateData struct {
-	ID     entity.WorkspaceID
 	Name   string
 	Slug   string
 	Status entity.WorkspaceStatus
 }
 
 // Update modifies an existing workspace in the database
-func (r *Repository) Update(ctx context.Context, data UpdateData) error {
-	query := `
-		UPDATE workspaces
-		SET name = :name, slug = :slug, status = :status
-		WHERE id = :id AND deleted_at IS NULL
-	`
-
-	conn := r.GetConn(ctx)
-	result, err := conn.NamedExecContext(ctx, query, map[string]interface{}{
-		"id":     data.ID,
+func (r *Repository) Update(ctx context.Context, id entity.WorkspaceID, data UpdateData) error {
+	var sqlData = map[string]interface{}{
+		"id":     id,
 		"name":   data.Name,
 		"slug":   data.Slug,
 		"status": data.Status,
-	})
+	}
+
+	conn := r.GetConn(ctx)
+	result, err := conn.NamedExecContext(ctx, SQL_UPDATE, sqlData)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+		if strings.Contains(err.Error(), "duplicate key") ||
+			strings.Contains(err.Error(), "unique constraint") {
 			return ErrWorkspaceAlreadyExists
 		}
 		return err
