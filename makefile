@@ -3,10 +3,6 @@ DOCKER_COMPOSE_DEV = docker-compose -f docker-compose.yaml
 DOCKER_COMPOSE_PROD = docker-compose -f docker-compose.production.yaml
 SERVICE_NAME = app
 
-CLAUDE_ENV_FILE ?= $(CURDIR)/.claude/.env
-CLAUDE_CONFIG_SOURCE ?= .claude/claude_desktop_config.json
-CLAUDE_CONFIG_TEMPLATE ?= .claude/claude_desktop_config.tpl
-
 # Colors for output
 RED = \033[0;31m
 GREEN = \033[0;32m
@@ -17,9 +13,6 @@ NC = \033[0m # No Color
 
 help:
 	@echo "$(BLUE)Usage: make [target]$(NC)"
-	@echo ""
-	@echo "$(YELLOW)Apps:$(NC)"
-	@echo "  $(GREEN)claude$(NC)               Refresh config and restart Claude [attention!!! restart app Claude]"
 	@echo ""
 	@echo "$(YELLOW)[DEV][Docker] Development Commands:$(NC)"
 	@echo "  $(GREEN)up$(NC)                - Start all containers"
@@ -63,18 +56,6 @@ generate-models: ## Generate HTTP models from OpenAPI spec
 	@echo "$(BLUE)Generating models from OpenAPI spec...$(NC)"
 	cd app && oapi-codegen -generate types -package models api/v1/openapi.yaml > internal/handler/http/api/v1/models/generated.go
 	@echo "$(GREEN)✅ OpenAPI model generation complete$(NC)"
-
-# Apps commands
-## Claude refresh config
-claude:
-	@make claude:generate
-	@make claude:refresh
-
-claude\:refresh:
-	@zsh -c "source ~/.zshrc && claude-replace-config $(CLAUDE_CONFIG_SOURCE)"
-
-claude\:generate:
-	@zsh -c "source ~/.zshrc && claude-create-config $(CLAUDE_CONFIG_TEMPLATE) $(CLAUDE_CONFIG_SOURCE) $(CLAUDE_ENV_FILE)"
 
 # Development
 ## Local development commands
