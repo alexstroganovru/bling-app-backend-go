@@ -3,28 +3,62 @@ package auth
 import (
 	"net/http"
 
-	"github.com/google/uuid"
 	"go.uber.org/zap"
+
+	"blink-backend/pkg/httputil"
+
+	httpctx "blink-backend/internal/handler/http/context"
+
+	"blink-backend/internal/entity"
+	"blink-backend/internal/service"
+
+	"blink-backend/internal/usecase/useauth"
+
+	"blink-backend/internal/handler/http/api/v1/models"
 )
 
 // Logout Logs the logout event and instructs client to discard the token
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(UserIDContextKey).(uuid.UUID)
-	if !ok {
-		h.logger.Error("Failed to get user_id from context")
-		h.respondError(w, http.StatusInternalServerError, "Internal server error", nil)
-		return
-	}
-
-	ipAddress := h.extractIPAddress(r)
-	userAgent := r.UserAgent()
-
-	response, statusCode, err := h.useCase.Logout(r.Context(), userID, ipAddress, userAgent)
+	userID, err := httpctx.GetUserID(r.Context())
 	if err != nil {
-		h.logger.Error("Unexpected error during logout", zap.Error(err))
-		h.respondError(w, statusCode, "Internal server error", nil)
+		h.logger.Warn("User ID not in context", zap.Error(err))
+		_ = httputil.RespondError(w, http.StatusUnauthorized, ErrAuthRequired)
 		return
 	}
 
-	h.respondJSON(w, statusCode, response)
+	input := NewLogoutInput(userID, httputil.ExtractClientIP(r), r.UserAgent())
+
+	if err := h.useCase.Logout(r.Context(), input); err != nil {
+		// 500 Internal Server Error - unexpected error
+		h.logger.Error(
+			"Unexpected error during logout",
+			zap.String("userID", userID.String()),
+			zap.Error(err),
+		)
+		_ = httputil.RespondError(w, http.StatusInternalServerError, service.ErrInternalServer)
+		return
+	}
+
+	// Clear the authentication cookie across all subdomains
+	httputil.ClearCookie(w, httputil.CookieConfig{
+		Domain:   h.config.Cookie.Domain,
+		Secure:   h.config.Cookie.Secure,
+		SameSite: h.config.Cookie.SameSite,
+	})
+
+	if err := httputil.RespondJSON(w, http.StatusOK, NewLogoutResponse()); err != nil {
+		h.logger.Error("Failed to encode JSON response", zap.Error(err))
+	}
+}
+
+func NewLogoutInput(userID entity.UserID, ipAddress string, userAgent string) useauth.LogoutInput {
+	return useauth.LogoutInput{
+		UserID:    &userID,
+		IPAddress: ipAddress,
+		UserAgent: userAgent,
+	}
+}
+
+func NewLogoutResponse() *models.LogoutResponse {
+	return &models.LogoutResponse{Message: "Logout successful"}
 }

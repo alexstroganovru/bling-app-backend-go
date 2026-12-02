@@ -4,31 +4,55 @@ import (
 	"go.uber.org/zap"
 
 	"blink-backend/internal/config"
-	"blink-backend/internal/handler/http/api/v1/auth"
+
 	"blink-backend/internal/usecase"
+
+	"blink-backend/internal/handler/http/api/v1/auth"
+	"blink-backend/internal/handler/http/api/v1/workspace"
 )
 
 type Handler struct {
-	uc     *usecase.UseCase
+	uc *usecase.UseCase
+
+	config config.Config
 	logger *zap.Logger
-	cfg    config.Config
-	auth   *AuthHandler
+
+	auth      *AuthHandler
+	workspace *WorkspaceHandler
 }
 
 type AuthHandler struct {
-	handler    *auth.Handler
-	middleware *auth.Middleware
+	handler *auth.Handler
 }
 
-func NewHandler(uc *usecase.UseCase, cfg config.Config, logger *zap.Logger, userRepo auth.UserRepository) *Handler {
+type WorkspaceHandler struct {
+	handler *workspace.Handler
+}
+
+func NewHandler(useCase *usecase.UseCase, config config.Config, logger *zap.Logger) *Handler {
 	return &Handler{
-		uc:     uc,
+		uc:     useCase,
 		logger: logger,
-		cfg:    cfg,
+		config: config,
 
 		auth: &AuthHandler{
-			handler:    auth.NewAuthHandler(uc.Auth, cfg, logger),
-			middleware: auth.NewAuthMiddleware(userRepo, cfg, logger),
+			handler: auth.NewAuthHandler(&useCase.Auth, config, logger),
+		},
+
+		workspace: &WorkspaceHandler{
+			handler: workspace.NewWorkspaceHandler(&useCase.Workspace, config, logger),
+
+			/** TODO: REMOVE
+			createHandler: workspace.NewCreateHandler(workspaceUseCase, logger),
+			listHandler:   workspace.NewListHandler(workspaceUseCase, logger),
+			updateHandler: workspace.NewUpdateHandler(workspaceUseCase, logger),
+
+			membership: &WorkspaceMembershipHandler{
+				listHandler:   membership.NewListHandler(workspaceMembershipUseCase, logger),
+				updateHandler: membership.NewUpdateHandler(workspaceMembershipUseCase, logger),
+				removeHandler: membership.NewRemoveHandler(workspaceMembershipUseCase, logger),
+			},
+			*/
 		},
 	}
 }

@@ -9,6 +9,7 @@ import (
 
 	"blink-backend/internal/config"
 
+	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
 
@@ -48,10 +49,8 @@ func NewApp(configPath string) (*App, error) {
 		cfg: cfg,
 	}
 
-	//goro:init logger
 	app.initLogger()
 
-	//goro:init healthChecker
 	//app.initHealthChecker()
 
 	pgSqlxConn, err := app.newPgSqlxConnect(cfg.MainDB)
@@ -63,8 +62,7 @@ func NewApp(configPath string) (*App, error) {
 	httpClient := app.newHttpClient()
 	app.http = httpClient
 
-	//goro:init dependencies
-	app.c = NewContainer(app.pgsqlx, app.http)
+	app.c = NewContainer(app.pgsqlx, app.http, app.logger.(*zap.Logger))
 
 	return app, nil
 }

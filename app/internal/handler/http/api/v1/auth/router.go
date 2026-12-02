@@ -14,6 +14,5 @@ func RegisterRoutes(r *mux.Router, authHandler *Handler, authMiddleware *Middlew
 
 	protected := r
 	protected.Use(authMiddleware.ValidateToken)
-	protected.HandleFunc("/validate", authHandler.ValidateToken).Methods(http.MethodGet)
 	protected.HandleFunc("/logout", authHandler.Logout).Methods(http.MethodPost)
 }

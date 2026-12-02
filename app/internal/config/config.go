@@ -61,6 +61,12 @@ type CORSConfig struct {
 	AllowedOrigins string
 }
 
+type CookieConfig struct {
+	Domain   string
+	Secure   bool
+	SameSite string
+}
+
 type Config struct {
 	App AppConfig
 
@@ -76,6 +82,7 @@ type Config struct {
 	Password  PasswordConfig
 	RateLimit RateLimitConfig
 	CORS      CORSConfig
+	Cookie    CookieConfig
 }
 
 func NewConfig(filePath string) (Config, error) {
@@ -97,6 +104,9 @@ func NewConfig(filePath string) (Config, error) {
 	viper.SetDefault("rate_limit.window_minutes", 15)
 	viper.SetDefault("rate_limit.lockout_minutes", 30)
 	viper.SetDefault("cors.allowed_origins", "http://localhost:3000")
+	viper.SetDefault("cookie.domain", ".localhost")
+	viper.SetDefault("cookie.secure", false)
+	viper.SetDefault("cookie.same_site", "lax")
 
 	conf = Config{
 		App: AppConfig{
@@ -145,6 +155,12 @@ func NewConfig(filePath string) (Config, error) {
 
 		CORS: CORSConfig{
 			AllowedOrigins: viper.GetString("cors.allowed_origins"),
+		},
+
+		Cookie: CookieConfig{
+			Domain:   viper.GetString("cookie.domain"),
+			Secure:   viper.GetBool("cookie.secure"),
+			SameSite: viper.GetString("cookie.same_site"),
 		},
 	}
 

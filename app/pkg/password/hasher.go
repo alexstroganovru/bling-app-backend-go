@@ -19,9 +19,3 @@ func HashPassword(password string, cost int) (string, error) {
 func ComparePassword(hashedPassword, password string) error {
 	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
 }
-
-// PasswordMatches is a convenience function that returns a boolean
-// indicating whether the password matches the hash
-func PasswordMatches(hashedPassword, password string) bool {
-	return ComparePassword(hashedPassword, password) == nil
-}

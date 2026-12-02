@@ -8,7 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"blink-backend/internal/handler/http"
-	"blink-backend/internal/handler/http/api/v1"
+	v1 "blink-backend/internal/handler/http/api/v1"
 )
 
 func (a *App) StartHTTPServer() error {
@@ -26,10 +26,7 @@ func (a *App) StartHTTPServer() error {
 }
 
 func (a *App) startHTTPServer() {
-	// Get user repository for auth middleware
-	userRepo := a.c.getUserRepo()
-
-	handler := v1.NewHandler(a.c.getUseCase(a.logger.(*zap.Logger)), a.cfg, a.logger.(*zap.Logger), userRepo)
+	handler := v1.NewHandler(a.c.getUseCase(), nil, nil, a.cfg, a.logger.(*zap.Logger))
 
 	router := http.NewRouter()
 	router.

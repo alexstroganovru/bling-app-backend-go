@@ -2,7 +2,6 @@ package password
 
 import (
 	"errors"
-	"strings"
 	"unicode"
 )
 
@@ -13,7 +12,7 @@ var (
 	ErrPasswordNoNumber    = errors.New("password must contain at least one number")
 )
 
-type PasswordRequirements struct {
+type Requirements struct {
 	MinLength        int
 	RequireUppercase bool
 	RequireLowercase bool
@@ -26,8 +25,8 @@ type PasswordRequirements struct {
 // - At least one uppercase letter
 // - At least one lowercase letter
 // - At least one number
-func DefaultRequirements() PasswordRequirements {
-	return PasswordRequirements{
+func DefaultRequirements() Requirements {
+	return Requirements{
 		MinLength:        8,
 		RequireUppercase: true,
 		RequireLowercase: true,
@@ -37,7 +36,7 @@ func DefaultRequirements() PasswordRequirements {
 
 // ValidatePasswordStrength validates a password against the specified requirements
 // Returns an error describing the first validation failure, or nil if valid
-func ValidatePasswordStrength(password string, requirements PasswordRequirements) error {
+func ValidatePasswordStrength(password string, requirements Requirements) error {
 	// Check minimum length
 	if len(password) < requirements.MinLength {
 		return ErrPasswordTooShort
@@ -82,25 +81,4 @@ func ValidatePasswordStrength(password string, requirements PasswordRequirements
 // This is a convenience function for the most common use case
 func ValidatePassword(password string) error {
 	return ValidatePasswordStrength(password, DefaultRequirements())
-}
-
-// GetPasswordValidationError returns a user-friendly error message
-// for password validation failures
-func GetPasswordValidationError(err error) string {
-	if err == nil {
-		return ""
-	}
-
-	switch err {
-	case ErrPasswordTooShort:
-		return "Password must be at least 8 characters long"
-	case ErrPasswordNoUppercase:
-		return "Password must contain at least one uppercase letter"
-	case ErrPasswordNoLowercase:
-		return "Password must contain at least one lowercase letter"
-	case ErrPasswordNoNumber:
-		return "Password must contain at least one number"
-	default:
-		return strings.TrimSpace(err.Error())
-	}
 }

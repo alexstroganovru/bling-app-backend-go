@@ -1,0 +1,40 @@
+package workspacememberrepo
+
+import (
+	"context"
+	"strings"
+
+	"blink-backend/internal/entity"
+)
+
+// CreateData contains the parameters for create workspace member
+type CreateData struct {
+	WorkspaceID entity.WorkspaceID
+	UserID      entity.UserID
+	Role        entity.WorkspaceMemberRole
+	Status      entity.WorkspaceMemberStatus
+}
+
+// Create inserts a new workspace member into the database
+func (r *Repository) Create(ctx context.Context, data CreateData) (*entity.WorkspaceMember, error) {
+	member := &entity.WorkspaceMember{
+		ID:          entity.NewWorkspaceMemberID(),
+		WorkspaceID: data.WorkspaceID,
+		UserID:      data.UserID,
+		Role:        data.Role,
+		Status:      data.Status,
+	}
+
+	conn := r.GetConn(ctx)
+	_, err := conn.NamedExecContext(ctx, SQL_CREATE, member)
+	if err != nil {
+		// Check for unique constraint violation
+		if strings.Contains(err.Error(), "duplicate key") ||
+			strings.Contains(err.Error(), "unique constraint") {
+			return nil, ErrMemberAlreadyExists
+		}
+		return nil, err
+	}
+
+	return member, nil
+}

@@ -9,9 +9,7 @@ import (
 	"blink-backend/internal/config"
 )
 
-type Server struct {
-	srv *http.Server
-}
+type Server struct{ srv *http.Server }
 
 func NewServer(cfg config.HTTPConfig) *Server {
 	server := &Server{
