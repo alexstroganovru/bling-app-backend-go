@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"blink-backend/pkg/httputil"
@@ -29,7 +28,7 @@ var (
 )
 
 type UserService interface {
-	GetUserByID(ctx context.Context, id uuid.UUID) (*entity.User, error)
+	GetUserByID(ctx context.Context, id entity.UserID) (*entity.User, error)
 }
 
 type AuthMiddleware struct {
@@ -54,7 +53,7 @@ func (m *AuthMiddleware) ValidateToken(next http.Handler) http.Handler {
 
 		parts := strings.SplitN(authHeader, " ", 2)
 		if len(parts) != 2 || parts[0] != "Bearer" {
-			m.logger.Warn("Invalid Authorization header format", zap.String("header", authHeader))
+			m.logger.Warn("Invalid Authorization header format")
 			_ = httputil.RespondError(w, http.StatusUnauthorized, ErrInvalidAuthorizationToken)
 			return
 		}
@@ -65,13 +64,13 @@ func (m *AuthMiddleware) ValidateToken(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, jwt.ErrExpiredToken):
-				m.logger.Warn("Token expired", zap.String("token_substring", tokenString[:10]+"..."))
+				m.logger.Warn("Token expired")
 				_ = httputil.RespondError(w, http.StatusUnauthorized, ErrTokenExpired)
 			case errors.Is(err, jwt.ErrInvalidToken):
-				m.logger.Warn("Invalid token", zap.String("token_substring", tokenString[:10]+"..."))
+				m.logger.Warn("Invalid token")
 				_ = httputil.RespondError(w, http.StatusUnauthorized, ErrTokenInvalid)
 			case errors.Is(err, jwt.ErrInvalidClaims):
-				m.logger.Warn("Invalid token claims", zap.String("token_substring", tokenString[:10]+"..."))
+				m.logger.Warn("Invalid token claims")
 				_ = httputil.RespondError(w, http.StatusUnauthorized, ErrInvalidTokenClaims)
 			default:
 				m.logger.Error("Token validation error", zap.Error(err))
@@ -80,7 +79,8 @@ func (m *AuthMiddleware) ValidateToken(next http.Handler) http.Handler {
 			return
 		}
 
-		user, err := m.service.GetUserByID(r.Context(), claims.UserID)
+		userID := entity.UserID(claims.UserID)
+		user, err := m.service.GetUserByID(r.Context(), userID)
 		if err != nil {
 			m.logger.Warn("User not found for token",
 				zap.String("user_id", claims.UserID.String()),
@@ -110,7 +110,7 @@ func (m *AuthMiddleware) ValidateToken(next http.Handler) http.Handler {
 		}
 
 		ctx := r.Context()
-		ctx = context.WithValue(ctx, httpctx.UserIDContextKey, claims.UserID)
+		ctx = context.WithValue(ctx, httpctx.UserIDContextKey, userID)
 		ctx = context.WithValue(ctx, httpctx.TokenVersionContextKey, claims.TokenVersion)
 
 		m.logger.Info("Token validated successfully", zap.String("user_id", claims.UserID.String()))

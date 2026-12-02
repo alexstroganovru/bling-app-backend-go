@@ -1,8 +1,11 @@
 package contract
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,8 +13,15 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
+	"blink-backend/internal/config"
+	"blink-backend/internal/entity"
+	"blink-backend/internal/handler/http/api/v1/auth"
 	"blink-backend/internal/handler/http/api/v1/models"
+	"blink-backend/internal/handler/http/middleware"
+	"blink-backend/internal/usecase/useauth"
+	"blink-backend/pkg/jwt"
 )
 
 // setupTestRouter creates a test router with authentication endpoints
@@ -176,76 +186,93 @@ func TestLoginEndpoint_Contract(t *testing.T) {
 	}
 }
 
-// TestValidateEndpoint_Contract verifies the validate endpoint contract
 func TestValidateEndpoint_Contract(t *testing.T) {
-	tests := []struct {
-		name           string
-		authHeader     string
-		expectedStatus int
-		validateResp   func(t *testing.T, body []byte)
+	cfg := config.Config{JWT: config.JWTConfig{Secret: "test-signing-secret"}}
+	user := &entity.User{ID: entity.NewUserID(), Status: entity.UserStatusActive, TokenVersion: 2}
+	logger := zap.NewNop()
+	router := mux.NewRouter()
+	auth.RegisterRoutes(router.PathPrefix("/api/v1").Subrouter(), auth.NewAuthHandler(nil, cfg, logger),
+		middleware.NewAuthMiddleware(authUserReader{user}, cfg, logger))
+
+	token, _, err := jwt.GenerateToken(uuid.UUID(user.ID), 2, cfg.JWT.Secret, 1)
+	require.NoError(t, err)
+	revokedToken, _, err := jwt.GenerateToken(uuid.UUID(user.ID), 1, cfg.JWT.Secret, 1)
+	require.NoError(t, err)
+	expiredToken, _, err := jwt.GenerateToken(uuid.UUID(user.ID), 2, cfg.JWT.Secret, -1)
+	require.NoError(t, err)
+
+	for _, tt := range []struct {
+		name   string
+		header string
+		status int
 	}{
-		{
-			name:           "valid token",
-			authHeader:     "Bearer valid.jwt.token",
-			expectedStatus: http.StatusOK,
-			validateResp: func(t *testing.T, body []byte) {
-				var resp struct {
-					UserId uuid.UUID `json:"user_id"`
-					Valid  bool      `json:"valid"`
-				}
-				err := json.Unmarshal(body, &resp)
-				require.NoError(t, err)
-
-				assert.True(t, resp.Valid)
-				assert.NotEmpty(t, resp.UserId)
-			},
-		},
-		{
-			name:           "missing authorization header",
-			authHeader:     "",
-			expectedStatus: http.StatusUnauthorized,
-			validateResp: func(t *testing.T, body []byte) {
-				var resp models.ErrorResponse
-				err := json.Unmarshal(body, &resp)
-				require.NoError(t, err)
-
-				assert.NotEmpty(t, resp.Error)
-			},
-		},
-		{
-			name:           "invalid token format",
-			authHeader:     "Bearer invalid.token",
-			expectedStatus: http.StatusUnauthorized,
-			validateResp: func(t *testing.T, body []byte) {
-				var resp models.ErrorResponse
-				err := json.Unmarshal(body, &resp)
-				require.NoError(t, err)
-
-				assert.NotEmpty(t, resp.Error)
-			},
-		},
-		{
-			name:           "expired token",
-			authHeader:     "Bearer expired.jwt.token",
-			expectedStatus: http.StatusUnauthorized,
-			validateResp: func(t *testing.T, body []byte) {
-				var resp models.ErrorResponse
-				err := json.Unmarshal(body, &resp)
-				require.NoError(t, err)
-
-				assert.NotEmpty(t, resp.Error)
-			},
-		},
-	}
-
-	for _, tt := range tests {
+		{"active token", "Bearer " + token, http.StatusOK},
+		{"missing token", "", http.StatusUnauthorized},
+		{"invalid token", "Bearer x", http.StatusUnauthorized},
+		{"revoked token", "Bearer " + revokedToken, http.StatusUnauthorized},
+		{"expired token", "Bearer " + expiredToken, http.StatusUnauthorized},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			// Verify authorization header format
-			if tt.authHeader != "" {
-				assert.Contains(t, tt.authHeader, "Bearer ", "authorization header should use Bearer scheme")
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/validate", nil)
+			req.Header.Set("Authorization", tt.header)
+			resp := httptest.NewRecorder()
+			router.ServeHTTP(resp, req)
+
+			require.Equal(t, tt.status, resp.Code)
+			if tt.status == http.StatusOK {
+				var result models.ValidationResponse
+				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &result))
+				require.NotNil(t, result.UserId)
+				assert.Equal(t, uuid.UUID(user.ID), *result.UserId)
+				assert.True(t, result.Valid)
+				return
 			}
+			var result models.ErrorResponse
+			require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &result))
+			assert.NotEmpty(t, result.Error)
 		})
 	}
+}
+
+type authUserReader struct {
+	user *entity.User
+}
+
+func (r authUserReader) GetUserByID(_ context.Context, _ entity.UserID) (*entity.User, error) {
+	return r.user, nil
+}
+
+func TestRegisterEndpoint_ForwardsCredentials(t *testing.T) {
+	logger := zap.NewNop()
+	cfg := config.Config{}
+	expiresAt := time.Now().Add(time.Hour)
+	useCase := &registerUseCase{expiresAt: expiresAt}
+	router := mux.NewRouter()
+	auth.RegisterRoutes(router.PathPrefix("/api/v1").Subrouter(), auth.NewAuthHandler(useCase, cfg, logger),
+		middleware.NewAuthMiddleware(nil, cfg, logger))
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register",
+		strings.NewReader(`{"username":"testuser","password":"SecurePass123"}`))
+	resp := httptest.NewRecorder()
+	router.ServeHTTP(resp, req)
+
+	require.Equal(t, http.StatusCreated, resp.Code)
+	assert.Equal(t, "testuser", useCase.input.Username)
+	assert.Equal(t, "SecurePass123", useCase.input.Password)
+	cookies := resp.Result().Cookies()
+	require.Len(t, cookies, 1)
+	assert.InDelta(t, 3600, cookies[0].MaxAge, 2)
+}
+
+type registerUseCase struct {
+	auth.UseCase
+	input     useauth.RegisterInput
+	expiresAt time.Time
+}
+
+func (uc *registerUseCase) Register(_ context.Context, input useauth.RegisterInput, _ useauth.RegisterConfig) (*useauth.RegisterOutput, error) {
+	uc.input = input
+	return &useauth.RegisterOutput{UserID: entity.NewUserID(), Token: "session-token", ExpiresAt: uc.expiresAt}, nil
 }
 
 // TestLogoutEndpoint_Contract verifies the logout endpoint contract
@@ -341,7 +368,7 @@ func TestAuthResponse_Contract(t *testing.T) {
 
 	assert.Equal(t, authResponse.UserId, decoded.UserId)
 	assert.Equal(t, authResponse.Token, decoded.Token)
-	assert.Equal(t, authResponse.ExpiresAt, decoded.ExpiresAt)
+	assert.True(t, authResponse.ExpiresAt.Equal(decoded.ExpiresAt))
 }
 
 // TestHTTPStatusCodes_Contract verifies correct status codes are used

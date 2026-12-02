@@ -14,6 +14,18 @@ type mockWorkspaceService struct {
 	getWorkspaceByIDFn func(ctx context.Context, workspaceID entity.WorkspaceID) (*entity.Workspace, error)
 }
 
+func (m *mockWorkspaceService) NewTxContext(ctx context.Context) context.Context {
+	return ctx
+}
+
+func (m *mockWorkspaceService) InTransaction(ctx context.Context, txFunc func(context.Context) error) error {
+	return txFunc(ctx)
+}
+
+func (m *mockWorkspaceService) RunTransaction(context.Context) error {
+	return nil
+}
+
 func (m *mockWorkspaceService) GetWorkspaceByID(ctx context.Context, workspaceID entity.WorkspaceID) (*entity.Workspace, error) {
 	return m.getWorkspaceByIDFn(ctx, workspaceID)
 }

@@ -89,7 +89,7 @@ func TestGetListProjects(t *testing.T) {
 		setupMocks func(*mockWorkspaceService, *mockMemberService, *mockProjectService, *mockWorkspaceProjectService)
 		wantErr    bool
 		wantErrIs  error
-		validate   func(t *testing.T, results []*entity.Project, total int)
+		validate   func(t *testing.T, results []*ProjectOutput, total int)
 	}{
 		{
 			name:    "successful list",
@@ -111,7 +111,7 @@ func TestGetListProjects(t *testing.T) {
 				}
 			},
 			wantErr: false,
-			validate: func(t *testing.T, results []*entity.Project, total int) {
+			validate: func(t *testing.T, results []*ProjectOutput, total int) {
 				assert.Len(t, results, 2)
 				assert.Equal(t, 2, total)
 				assert.Equal(t, "Project Alpha", results[0].Name)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -36,7 +37,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Set JWT token as httpOnly cookie for cross-domain authentication
-	httputil.SetCookie(w, response.Token, response.ExpiresAt.Nanosecond(), httputil.CookieConfig{
+	httputil.SetCookie(w, response.Token, int(time.Until(response.ExpiresAt).Seconds()), httputil.CookieConfig{
 		Domain:   h.config.Cookie.Domain,
 		Secure:   h.config.Cookie.Secure,
 		SameSite: h.config.Cookie.SameSite,

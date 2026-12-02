@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -37,13 +38,13 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Set JWT token as httpOnly cookie for cross-domain authentication
-	httputil.SetCookie(w, response.Token, response.ExpiresAt.Nanosecond(), httputil.CookieConfig{
+	httputil.SetCookie(w, response.Token, int(time.Until(response.ExpiresAt).Seconds()), httputil.CookieConfig{
 		Domain:   h.config.Cookie.Domain,
 		Secure:   h.config.Cookie.Secure,
 		SameSite: h.config.Cookie.SameSite,
 	})
 
-	if err := httputil.RespondJSON(w, http.StatusOK, NewRegisterResponse(response)); err != nil {
+	if err := httputil.RespondJSON(w, http.StatusCreated, NewRegisterResponse(response)); err != nil {
 		h.logger.Error("Failed to encode JSON response", zap.Error(err))
 	}
 }
@@ -70,10 +71,12 @@ func validateRegisterRequest(r *http.Request) (*models.RegisterRequest, error) {
 
 func (h *Handler) handleRegisterError(w http.ResponseWriter, request useauth.RegisterInput, err error) {
 	switch {
+	case errors.Is(err, userservice.ErrUsernameValidation):
+		_ = httputil.RespondError(w, http.StatusBadRequest, err)
 	case errors.Is(err, userservice.ErrPasswordValidation):
 		_ = httputil.RespondError(w, http.StatusBadRequest, ErrValidatePassword)
-	case errors.Is(err, userservice.ErrUsernameAlreadyExists):
-		_ = httputil.RespondError(w, http.StatusBadRequest, ErrValidateUsernameAlreadyExists)
+	case errors.Is(err, userservice.ErrUsernameAlreadyExists), errors.Is(err, userservice.ErrUserAlreadyExists):
+		_ = httputil.RespondError(w, http.StatusConflict, ErrValidateUsernameAlreadyExists)
 	default:
 		h.logger.Error("Unexpected error during registration",
 			zap.String("username", request.Username),
@@ -86,6 +89,7 @@ func (h *Handler) handleRegisterError(w http.ResponseWriter, request useauth.Reg
 func NewRegisterInput(request *models.RegisterRequest, ipAddress string, userAgent string) useauth.RegisterInput {
 	return useauth.RegisterInput{
 		Username:  request.Username,
+		Password:  request.Password,
 		IPAddress: ipAddress,
 		UserAgent: userAgent,
 	}

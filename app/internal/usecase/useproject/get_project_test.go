@@ -89,7 +89,7 @@ func TestGetProject(t *testing.T) {
 		setupMocks func(*mockWorkspaceService, *mockMemberService, *mockProjectService, *mockWorkspaceProjectService)
 		wantErr    bool
 		wantErrIs  error
-		validate   func(t *testing.T, result *entity.Project)
+		validate   func(t *testing.T, result *ProjectOutput)
 	}{
 		{
 			name:      "successful get",
@@ -108,9 +108,9 @@ func TestGetProject(t *testing.T) {
 				}
 			},
 			wantErr: false,
-			validate: func(t *testing.T, result *entity.Project) {
+			validate: func(t *testing.T, result *ProjectOutput) {
 				assert.Equal(t, validProjectID, result.ID)
-				assert.Equal(t, &validWorkspaceID, result.WorkspaceID)
+				assert.Equal(t, validWorkspaceID, result.WorkspaceID)
 				assert.Equal(t, "Existing Project", result.Name)
 				assert.Equal(t, entity.ProjectStatusActive, result.Status)
 			},
